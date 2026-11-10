@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: #000; color: #fff; font: 13px/1.3 ui-monospace, Menlo, monospace; overscroll-behavior: none; }
+.stage { position: fixed; inset: 0; }
+.stage canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stage video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.hud { position: fixed; top: env(safe-area-inset-top); left: 0; margin: 8px; padding: 6px 8px; background: #000a; border-radius: 6px; white-space: pre; pointer-events: none; }
+.panel { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: #0005; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.panel .row { grid-column: 1 / -1; }
+.panel label { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 4px; min-width: 0; }
+.panel input[type='range'] { width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.row label { display: flex; grid-template-columns: none; gap: 4px; }
+button, .file { font: inherit; color: #000; background: #fff; border: 0; border-radius: 6px; padding: 6px 10px; }
+.file input { display: none; }
+.center { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; }
+.error { color: #ff6b6b; white-space: pre-wrap; }
+.shot { position: fixed; inset: 0; background: #000e; display: grid; grid-template-rows: 1fr auto; gap: 12px; padding: 16px; justify-items: center; }
+.shot img { min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+select { font: inherit; padding: 4px; border-radius: 6px; max-width: 48%; }
