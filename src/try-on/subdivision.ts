@@ -4,6 +4,7 @@
  * Fine vertices: the moved coarse vertices, then one per edge, then one per face.
  */
 export interface Subdivision {
+  coarseCount: number
   vertexCount: number
   /** CSR rows: fine vertex r is the sum of `weights[i]` × coarse vertex `columns[i]` for i in `rows[r]..rows[r + 1]`. */
   rows: Uint32Array
@@ -112,6 +113,7 @@ export function subdivide(quads: ArrayLike<number>, coarseCount: number): Subdiv
   }
 
   return {
+    coarseCount,
     vertexCount: coarseCount + edgeCount + faceCount,
     rows,
     columns: new Uint32Array(columns),

@@ -30,6 +30,11 @@ export function App() {
               </span>
             </p>
           )}
+          {snapshot.status === 'error' && (
+            <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center">
+              ERROR
+            </p>
+          )}
         </div>
         <Menu accent={accent} onAccent={setAccent} />
       </main>

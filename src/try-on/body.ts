@@ -40,6 +40,7 @@ async function decodeMesh(url: string, jointCount: number) {
 /** The subdivided body of one Body type. */
 export async function loadBody(dollSet: DollSet, meshUrl: string, subdivision: Subdivision): Promise<THREE.BufferGeometry> {
   const { positions, bodyCount } = await decodeMesh(meshUrl, dollSet.joints.length)
+  if (bodyCount !== subdivision.coarseCount) throw new Error(`${meshUrl} does not fit the Doll set's quads`)
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(applySubdivision(subdivision, positions.subarray(0, bodyCount * 3)), 3))
   geometry.setIndex(new THREE.BufferAttribute(subdivision.triangles, 1))
