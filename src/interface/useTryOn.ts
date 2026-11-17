@@ -11,6 +11,7 @@ export function useTryOn(options: TryOnOptions) {
   const [loading] = useState<TryOnSnapshot>(() => ({
     status: 'loading',
     bodyType: options.dollSet.bodyTypes[0].id,
+    nextBodyType: null,
     skinTone: options.skinTone,
   }))
   const [tryOn, setTryOn] = useState<TryOn | null>(null)

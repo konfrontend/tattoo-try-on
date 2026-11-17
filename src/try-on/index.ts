@@ -27,9 +27,11 @@ export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
 
 export interface TryOnSnapshot {
   status: TryOnStatus
-  /** The Body type on screen. A newly set one replaces it once it has loaded. */
+  /** The Body type on screen. */
   bodyType: string
-  /** The sRGB hex on screen. */
+  /** The Body type set to replace `bodyType` once it has loaded; null again if it fails to load. */
+  nextBodyType: string | null
+  /** An sRGB hex. */
   skinTone: string
 }
 
@@ -51,9 +53,7 @@ async function canRender(canvas: HTMLCanvasElement) {
 }
 
 export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, background }: TryOnOptions): TryOn {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType: dollSet.bodyTypes[0].id, skinTone }
-  /** What the commands asked for, applied once the view is ready. */
-  const wanted = { bodyType: snapshot.bodyType, skinTone }
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType: dollSet.bodyTypes[0].id, nextBodyType: null, skinTone }
   const listeners = new Set<() => void>()
   let disposed = false
   let view: View | undefined
@@ -85,42 +85,39 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, back
       }
       return body
     }
-    const { bodyType } = wanted
-    const bodyLoading = loadBodyType(bodyType)
+    const bodyLoading = loadBodyType(snapshot.bodyType)
     const created = await createView(canvas, background)
     if (disposed) return created.dispose()
     view = created
     const geometry = await bodyLoading
     if (disposed) return
-    view.setSkinTone(wanted.skinTone)
+    view.setSkinTone(snapshot.skinTone)
     view.show(geometry)
-    update({ status: 'ready', bodyType, skinTone: wanted.skinTone })
-    apply()
+    update({ status: 'ready' })
+    if (snapshot.nextBodyType) swapBody(snapshot.nextBodyType)
   }
 
-  function fail(error: unknown) {
+  /** The body on screen stays until the next one has loaded, and stays if it fails, so the canvas is never blank. */
+  async function swapBody(id: string) {
+    let geometry: BufferGeometry
+    try {
+      geometry = await loadBodyType!(id)
+    } catch (error) {
+      console.error(error)
+      // Picking it again retries.
+      bodies.delete(id)
+      if (snapshot.nextBodyType === id) update({ nextBodyType: null })
+      return
+    }
+    if (disposed || snapshot.nextBodyType !== id) return
+    view!.show(geometry)
+    update({ bodyType: id, nextBodyType: null })
+  }
+
+  start().catch((error) => {
     console.error(error)
     update({ status: 'error' })
-  }
-
-  /** The body on screen stays until the wanted one has loaded, so the canvas is never blank. */
-  async function swapBody(id: string) {
-    const geometry = await loadBodyType!(id)
-    if (disposed || wanted.bodyType !== id || snapshot.bodyType === id) return
-    view!.show(geometry)
-    update({ bodyType: id })
-  }
-
-  function apply() {
-    if (disposed || snapshot.status !== 'ready') return
-    if (wanted.skinTone !== snapshot.skinTone) {
-      view!.setSkinTone(wanted.skinTone)
-      update({ skinTone: wanted.skinTone })
-    }
-    if (wanted.bodyType !== snapshot.bodyType) swapBody(wanted.bodyType).catch(fail)
-  }
-
-  start().catch(fail)
+  })
 
   return {
     getSnapshot: () => snapshot,
@@ -129,12 +126,14 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, back
       return () => listeners.delete(listener)
     },
     setBodyType(id) {
-      wanted.bodyType = id
-      apply()
+      if (disposed) return
+      update({ nextBodyType: id === snapshot.bodyType ? null : id })
+      if (snapshot.status === 'ready' && snapshot.nextBodyType) swapBody(id)
     },
     setSkinTone(hex) {
-      wanted.skinTone = hex
-      apply()
+      if (disposed) return
+      update({ skinTone: hex })
+      if (snapshot.status === 'ready') view!.setSkinTone(hex)
     },
     dispose() {
       disposed = true

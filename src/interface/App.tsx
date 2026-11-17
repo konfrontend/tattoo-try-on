@@ -12,7 +12,6 @@ const START_SKIN_TONE = skinTone(0.5, 0.5)
 
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
-  const [bodyType, setBodyType] = useState(dollSet.bodyTypes[0].id)
   const [tone, setTone] = useState(START_SKIN_TONE)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
@@ -38,7 +37,7 @@ export function App() {
               </span>
             </p>
           )}
-          {snapshot.status === 'ready' && snapshot.bodyType !== bodyType && (
+          {snapshot.status === 'ready' && snapshot.nextBodyType && (
             <span role="status" aria-label="loading" className="pointer-events-none absolute top-gutter left-gutter h-[1.1em] w-[1ch] animate-blink bg-ink" />
           )}
           {snapshot.status === 'error' && (
@@ -50,11 +49,8 @@ export function App() {
         <Menu accent={accent} onAccent={setAccent} />
         <BodyTypeSkinTone
           bodyTypes={dollSet.bodyTypes}
-          bodyType={bodyType}
-          onBodyType={(id) => {
-            setBodyType(id)
-            tryOn?.setBodyType(id)
-          }}
+          bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+          onBodyType={(id) => tryOn?.setBodyType(id)}
           tone={tone}
           onTone={(next) => {
             setTone(next)
