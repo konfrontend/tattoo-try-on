@@ -17,6 +17,7 @@ export function useTryOn(options: TryOnOptions) {
     decals: [],
     full: false,
     selectedId: null,
+    mode: 'free',
   }))
   const [tryOn, setTryOn] = useState<TryOn | null>(null)
 

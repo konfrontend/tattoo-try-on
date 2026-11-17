@@ -4,6 +4,7 @@ import { dollSet, paperDoll } from '../doll-set'
 import { BodyPartPicker } from './BodyPartPicker'
 import { BodyTypeSkinTone } from './BodyTypeSkinTone'
 import { DesignStrip } from './DesignStrip'
+import { GestureModeToggle } from './GestureModeToggle'
 import { Menu } from './Menu'
 import type { Accent } from './Menu'
 import { skinTone } from './skinTone'
@@ -61,6 +62,7 @@ export function App() {
             </p>
           )}
         </div>
+        <GestureModeToggle mode={snapshot.mode} onMode={(mode) => tryOn?.setMode(mode)} />
         <Menu accent={accent} onAccent={setAccent} />
         {snapshot.selectedId && (
           <button

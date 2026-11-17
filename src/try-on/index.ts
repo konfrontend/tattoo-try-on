@@ -48,6 +48,9 @@ export interface TryOnOptions {
 
 export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
 
+/** `free`: a gesture belongs to the Decal under the first finger, else the camera. `locked`: every gesture belongs to the selected Decal, if any. */
+export type GestureMode = 'free' | 'locked'
+
 export interface TryOnSnapshot {
   status: TryOnStatus
   /** The Body type on screen. */
@@ -64,6 +67,8 @@ export interface TryOnSnapshot {
   full: boolean
   /** The Decal a gesture or a tap last picked. */
   selectedId: string | null
+  /** A setting, kept across selections. */
+  mode: GestureMode
 }
 
 /** A Design as the Try-on sees it; the Designs module owns the rest. */
@@ -86,6 +91,7 @@ export interface TryOn {
   removeDecalsOf(designId: string): void
   /** An sRGB hex. */
   setSelectionColor(hex: string): void
+  setMode(mode: GestureMode): void
   dispose(): void
 }
 
@@ -190,6 +196,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
     setSelectionColor: core.setSelectionColor,
+    setMode: core.setMode,
     dispose() {
       disposed = true
       core.dispose()

@@ -1,4 +1,4 @@
-import type { Design, Side, TryOnSnapshot } from '.'
+import type { Design, GestureMode, Side, TryOnSnapshot } from '.'
 
 type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart'>
 
@@ -7,8 +7,6 @@ const MAX_DECALS = 10
 const TAP_DISTANCE = 8
 /** A press held longer than this, in milliseconds, is not a tap. */
 const TAP_TIME = 350
-/** A drag step whose skin is further than this from the last one in depth, in metres, would jump to another limb. */
-const JUMP = 0.05
 /** Of the Decal's size when it was placed. */
 const MIN_SCALE = 0.25
 const MAX_SCALE = 5
@@ -40,20 +38,11 @@ export interface DecalHit {
   id: string
   /** Ink is under the pointer, not only an empty part of the rectangle. */
   ink: boolean
-  /** Metres from the camera to the Decal's point on the skin. */
-  depth: number
-}
-
-/** Skin the renderer found under a dragged Decal's point. */
-export interface SkinHit<Anchor> {
-  anchor: Anchor
-  /** Metres from the camera. */
-  depth: number
 }
 
 interface Touch {
   pointers: Map<number, Pointer>
-  /** The Decal the first pointer landed on, or null for the camera. */
+  /** The Decal the touch moves, or null for the camera. */
   owner: string | null
   /** The first pointer, as it went down. */
   start: Pointer
@@ -65,8 +54,6 @@ interface Touch {
   most: number
   /** The first pointer has gone further than a tap allows. */
   moved: boolean
-  /** Metres from the camera to the owner's point at its last step. */
-  depth: number
   /** Two pointers and the owner as they were when the pinch began. */
   pinch: { ids: [number, number]; distance: number; angle: number; from: Transform } | null
 }
@@ -93,7 +80,10 @@ export interface Renderer<Anchor = unknown> {
   addDecal(id: string, design: Design): void
   /** Outlines the Decal, or none. */
   select(id: string | null): void
-  /** The Decal's point keeps its screen offset from `at`; pointer moves then carry the skin under `at` plus that offset. */
+  /**
+   * The Decal's point keeps its screen offset from `at`; pointer moves then carry the skin under `at` plus that offset,
+   * and past the body's edge, on along the skin round the limb.
+   */
   grab(id: string, at: Point): void
   moveDecal(id: string, anchor: Anchor): void
   transformDecal(id: string, transform: Transform): void
@@ -105,7 +95,7 @@ export interface Renderer<Anchor = unknown> {
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
 export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, bodyPart, decals: [], full: false, selectedId: null }
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, bodyPart, decals: [], full: false, selectedId: null, mode: 'free' }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined
@@ -135,6 +125,11 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
 
   function placement(id: string) {
     return snapshot.decals.findIndex((decal) => decal.id === id)
+  }
+
+  /** The Decal a touch or the wheel acts on, or null for the camera. */
+  function ownerOf(hits: DecalHit[]) {
+    return snapshot.mode === 'locked' ? snapshot.selectedId : (order(hits)[0]?.id ?? null)
   }
 
   /** Best first: the selected Decal, then Decals with ink under the pointer, then the rest, each top first. */
@@ -217,6 +212,10 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       if (disposed) return
       send('selectionColor', (to) => to.setSelectionColor(hex))
     },
+    setMode(mode: GestureMode) {
+      if (disposed) return
+      update({ mode })
+    },
     setBodyPart(id: string, side: Side) {
       if (disposed) return
       const next = { id, side }
@@ -240,18 +239,15 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     pointerDown(pointer: Pointer, hits: DecalHit[]) {
       if (disposed || !renderer) return false
       if (!touch) {
-        const ordered = order(hits)
-        const [first] = ordered
-        const owner = first?.id ?? null
+        const owner = ownerOf(hits)
         touch = {
           pointers: new Map(),
           owner,
           start: pointer,
-          hits: ordered,
+          hits: order(hits),
           before: snapshot.selectedId,
           most: 0,
           moved: false,
-          depth: first?.depth ?? 0,
           pinch: null,
         }
         if (owner) select(owner)
@@ -261,7 +257,8 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       regrip(touch)
       return touch.owner !== null
     },
-    pointerMove(pointer: Pointer, skin: SkinHit<Anchor> | null) {
+    /** `skin` is where the renderer puts a dragged Decal's point, or null where it finds none. */
+    pointerMove(pointer: Pointer, skin: Anchor | null) {
       if (!touch?.pointers.has(pointer.id)) return false
       touch.pointers.set(pointer.id, pointer)
       const { start } = touch
@@ -279,23 +276,19 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
         transformTo(touch.owner, transform)
         return true
       }
-      // Off the skin, or onto another limb, the Decal stays at the last point it reached.
-      if (touch.moved && touch.pointers.size === 1 && skin && Math.abs(skin.depth - touch.depth) <= JUMP) {
-        touch.depth = skin.depth
-        renderer!.moveDecal(touch.owner, skin.anchor)
-      }
+      if (touch.moved && touch.pointers.size === 1 && skin) renderer!.moveDecal(touch.owner, skin)
       return true
     },
     pointerUp: (pointer: Pointer) => lift(pointer, true),
     /** The browser took the pointer away; it ends the touch like a lift that is never a tap. */
     pointerCancel: (pointer: Pointer) => lift(pointer, false),
-    /** True when the wheel is over a Decal, so the camera ignores it. `delta` is in pixels; scrolling down is positive and shrinks. */
+    /** True when the wheel acts on a Decal, so the camera ignores it. `delta` is in pixels; scrolling down is positive and shrinks. */
     wheel({ delta, shift }: { delta: number; shift: boolean }, hits: DecalHit[]) {
-      const [first] = order(hits)
-      if (disposed || !renderer || !first) return false
-      select(first.id)
-      const { scale, angle } = transforms.get(first.id) ?? PLACED
-      transformTo(first.id, shift ? { scale, angle: angle - delta * WHEEL_TURN } : { scale: clampScale(scale * Math.exp(-delta * WHEEL_SCALE)), angle })
+      const id = ownerOf(hits)
+      if (disposed || !renderer || !id) return false
+      select(id)
+      const { scale, angle } = transforms.get(id) ?? PLACED
+      transformTo(id, shift ? { scale, angle: angle - delta * WHEEL_TURN } : { scale: clampScale(scale * Math.exp(-delta * WHEEL_SCALE)), angle })
       return true
     },
     /** The renderer shows the first body; queued commands go to it in the order they were sent. */

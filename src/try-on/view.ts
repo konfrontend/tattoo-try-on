@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { acceleratedRaycast } from 'three-mesh-bvh'
+import type { MeshBVH } from 'three-mesh-bvh'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
 import { createDecals, SKIN } from './decals'
 import type { Anchor } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
-import type { DecalHit, Point, Pointer, SkinHit, Transform } from './core'
+import type { DecalHit, Point, Pointer, Transform } from './core'
 import type { BodyPart, Design, Side } from '.'
 
 const FOV = 35
@@ -25,11 +26,19 @@ const FRAMING_DURATION = 0.35
 const FINGER_SLACK = 12
 /** CSS pixels per wheel line, for browsers that report the wheel in lines. */
 const WHEEL_LINE = 16
+/** Halvings that find the silhouette's edge between a point on the skin and one off it. */
+const EDGE_STEPS = 12
+/** A walk along the skin snaps back to it this often, in metres. */
+const WALK_STEP = 0.004
+/** The longest walk along the skin, in metres: past halfway round the torso, so a drag reaches the far side of any limb without lapping it. */
+const WALK_LIMIT = 0.5
+/** A grabbed Decal's point is hidden when the skin seen at its place on screen is further from it than this, in metres. */
+const HIDDEN = 0.01
 
 /** Where the view sends pointers and the wheel, with the hits it has resolved; true takes them from the camera. */
 export interface Input {
   pointerDown(pointer: Pointer, hits: DecalHit[]): boolean
-  pointerMove(pointer: Pointer, skin: SkinHit<Anchor> | null): boolean
+  pointerMove(pointer: Pointer, skin: Anchor | null): boolean
   pointerUp(pointer: Pointer): boolean
   pointerCancel(pointer: Pointer): boolean
   wheel(wheel: { delta: number; shift: boolean }, hits: DecalHit[]): boolean
@@ -74,16 +83,99 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
     camera.updateMatrixWorld()
     raycaster.setFromCamera(ndc.set((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2), camera)
     const hit = raycaster.intersectObject(mesh)[0]
-    return hit?.faceIndex != null && hit.barycoord ? { anchor: { triangle: hit.faceIndex, weights: hit.barycoord }, distance: hit.distance } : undefined
+    return hit?.faceIndex != null && hit.barycoord
+      ? { anchor: { triangle: hit.faceIndex, weights: hit.barycoord }, point: hit.point, distance: hit.distance }
+      : undefined
+  }
+
+  /** At `distance` metres from the camera. */
+  function metresPerPixel(distance: number) {
+    return (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * distance) / canvas.clientHeight
   }
 
   function decalsAt(at: Point, slackPixels: number): DecalHit[] {
     const hit = cast(at)
-    if (!hit) return []
-    const metresPerPixel = (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * hit.distance) / canvas.clientHeight
-    return decals
-      .at(hit.anchor, slackPixels * metresPerPixel)
-      .map(({ id, ink }) => ({ id, ink, depth: decals.point(id).distanceTo(camera.position) }))
+    return hit ? decals.at(hit.anchor, slackPixels * metresPerPixel(hit.distance)) : []
+  }
+
+  const triangle = new THREE.Triangle()
+
+  function setTriangle(index: number) {
+    const position = mesh.geometry.getAttribute('position')
+    const vertices = mesh.geometry.index!.array
+    triangle.a.fromBufferAttribute(position, vertices[index * 3])
+    triangle.b.fromBufferAttribute(position, vertices[index * 3 + 1])
+    triangle.c.fromBufferAttribute(position, vertices[index * 3 + 2])
+    return triangle
+  }
+
+  /**
+   * Where a dragged point that left the silhouette lands: past the edge, its distance from the edge on screen
+   * carries on along the skin, round the limb to the side facing away. `from` is on the skin, `to` is off it.
+   */
+  function beyond(from: Point, to: Point): Anchor | null {
+    let inside = from
+    let outside = to
+    let edge = cast(from)
+    if (!edge) return null
+    for (let i = 0; i < EDGE_STEPS; i++) {
+      const middle = { x: (inside.x + outside.x) / 2, y: (inside.y + outside.y) / 2 }
+      const hit = cast(middle)
+      if (hit) [inside, edge] = [middle, hit]
+      else outside = middle
+    }
+    const along = { x: to.x - inside.x, y: to.y - inside.y }
+    const pixels = Math.hypot(along.x, along.y)
+    if (!pixels) return edge.anchor
+
+    const start = edge.point
+    const normal = setTriangle(edge.anchor.triangle).getNormal(new THREE.Vector3())
+    const screen = toWorld(along)
+    const away = start.clone().sub(camera.position)
+    away.addScaledVector(normal, -away.dot(normal)).normalize()
+    // Its part along the normal, which points off the body at the edge, turns to point away from the camera, over the edge.
+    const out = screen.dot(normal)
+    const direction = screen.addScaledVector(normal, -out).addScaledVector(away, Math.max(out, 0)).normalize()
+    return walk(start, direction, Math.min(pixels * metresPerPixel(edge.distance), WALK_LIMIT))
+  }
+
+  /** A screen direction as a unit vector in the world; y points down on screen. */
+  function toWorld({ x, y }: Point) {
+    return new THREE.Vector3(x, -y, 0).applyQuaternion(camera.quaternion).normalize()
+  }
+
+  /** Where a hidden point lands when the pointer moves `by` on screen: that far along the skin, the way the screen move points. */
+  function slide(start: THREE.Vector3, by: Point): Anchor | null {
+    const pixels = Math.hypot(by.x, by.y)
+    const face = (mesh.geometry.boundsTree as MeshBVH).closestPointToPoint(start)
+    if (!face) return null
+    const normal = setTriangle(face.faceIndex).getNormal(new THREE.Vector3())
+    const direction = toWorld(by)
+    direction.addScaledVector(normal, -direction.dot(normal)).normalize()
+    const metres = pixels * metresPerPixel(start.distanceTo(camera.position))
+    return walk(face.point, direction, Math.min(metres, WALK_LIMIT))
+  }
+
+  /** Walks `distance` metres along the skin from `start`, heading in `direction`, which lies along the skin there. */
+  function walk(start: THREE.Vector3, direction: THREE.Vector3, distance: number): Anchor {
+    // body.ts builds a MeshBVH.
+    const bvh = mesh.geometry.boundsTree as MeshBVH
+    const at = start.clone()
+    const heading = direction.clone()
+    const step = new THREE.Vector3()
+    const normal = new THREE.Vector3()
+    let face = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 }
+    const steps = Math.max(1, Math.ceil(distance / WALK_STEP))
+    for (let i = 0; i < steps; i++) {
+      face = bvh.closestPointToPoint(at.clone().addScaledVector(heading, distance / steps), face) ?? face
+      step.subVectors(face.point, at)
+      setTriangle(face.faceIndex).getNormal(normal)
+      step.addScaledVector(normal, -step.dot(normal))
+      if (step.lengthSq() > 0) heading.copy(step).normalize()
+      at.copy(face.point)
+    }
+    const weights = setTriangle(face.faceIndex).getBarycoord(at, new THREE.Vector3())!
+    return { triangle: face.faceIndex, weights }
   }
 
   function toCanvas(point: THREE.Vector3): Point {
@@ -100,8 +192,11 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
     return { id: event.pointerId, ...onCanvas(event), time: event.timeStamp }
   }
 
-  /** The Decal a single pointer drags, and the offset from the pointer to its point. */
-  let grabbed: { id: string; offset: Point } | null = null
+  /**
+   * The Decal a single pointer drags and the offset from the pointer to its point. While that point is in sight, `onSkin` is
+   * where on screen it was last on the skin; while it is hidden, behind the body or another limb, it slides from `start`.
+   */
+  let grabbed: { id: string; offset: Point; onSkin: Point | null; start: { point: THREE.Vector3; at: Point } } | null = null
   const down = new Set<number>()
 
   /** Keeps the event from OrbitControls, whose listeners on the canvas come after these. */
@@ -125,10 +220,14 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
     pointermove(event) {
       if (!down.has(event.pointerId)) return
       const pointer = toPointer(event)
-      let skin: SkinHit<Anchor> | null = null
+      let skin: Anchor | null = null
       if (grabbed && down.size === 1) {
-        const hit = cast({ x: pointer.x + grabbed.offset.x, y: pointer.y + grabbed.offset.y })
-        if (hit) skin = { anchor: hit.anchor, depth: hit.distance }
+        const { offset, onSkin, start } = grabbed
+        const at = { x: pointer.x + offset.x, y: pointer.y + offset.y }
+        const hit = onSkin && cast(at)
+        if (hit) grabbed.onSkin = at
+        if (!onSkin) skin = slide(start.point, { x: pointer.x - start.at.x, y: pointer.y - start.at.y })
+        else skin = hit ? hit.anchor : beyond(onSkin, at)
       }
       if (input.pointerMove(pointer, skin)) claim(event)
     },
@@ -318,8 +417,15 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
       draw()
     },
     grab(id: string, at: Point) {
-      const point = toCanvas(decals.point(id))
-      grabbed = { id, offset: { x: point.x - at.x, y: point.y - at.y } }
+      const real = decals.point(id)
+      const point = toCanvas(real)
+      const seen = cast(point)
+      grabbed = {
+        id,
+        offset: { x: point.x - at.x, y: point.y - at.y },
+        onSkin: seen && seen.point.distanceTo(real) <= HIDDEN ? point : null,
+        start: { point: real, at },
+      }
     },
     moveDecal(id: string, anchor: Anchor) {
       decals.move(id, anchor)
