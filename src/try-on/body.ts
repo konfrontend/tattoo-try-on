@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import { MeshBVH } from 'three-mesh-bvh'
 import { applySubdivision, subdivide } from './subdivision'
 import type { Subdivision } from './subdivision'
 import { vertexAdjacency } from './wrap'
@@ -72,5 +73,7 @@ export async function loadBody(dollSet: DollSet, meshUrl: string, { subdivision,
   geometry.computeVertexNormals()
   geometry.computeBoundingBox()
   geometry.computeBoundingSphere()
+  // Indirect, so the BVH leaves the triangle order alone: Decal anchors name triangles, shared by every Body type.
+  geometry.boundsTree = new MeshBVH(geometry, { indirect: true })
   return { geometry, joints, adjacency }
 }

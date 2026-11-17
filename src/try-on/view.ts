@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { acceleratedRaycast } from 'three-mesh-bvh'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
 import { createDecals, SKIN } from './decals'
 import type { Anchor } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
+import type { DecalHit, Point, Pointer, SkinHit, Transform } from './core'
 import type { BodyPart, Design, Side } from '.'
 
 const FOV = 35
@@ -19,8 +21,28 @@ const POLE_GAP = THREE.MathUtils.degToRad(10)
 const SIGHT_LINE_RADIUS = 0.01
 /** Seconds the camera takes to move to a picked Body part. */
 const FRAMING_DURATION = 0.35
+/** A finger reaches a Decal this far outside its rectangle, in CSS pixels; a mouse needs none. */
+const FINGER_SLACK = 12
+/** CSS pixels per wheel line, for browsers that report the wheel in lines. */
+const WHEEL_LINE = 16
 
-export async function createView(canvas: HTMLCanvasElement, background: string) {
+/** Where the view sends pointers and the wheel, with the hits it has resolved; true takes them from the camera. */
+export interface Input {
+  pointerDown(pointer: Pointer, hits: DecalHit[]): boolean
+  pointerMove(pointer: Pointer, skin: SkinHit<Anchor> | null): boolean
+  pointerUp(pointer: Pointer): boolean
+  pointerCancel(pointer: Pointer): boolean
+  wheel(wheel: { delta: number; shift: boolean }, hits: DecalHit[]): boolean
+}
+
+export interface ViewOptions {
+  background: string
+  /** An sRGB hex. */
+  selectionColor: string
+  input: Input
+}
+
+export async function createView(canvas: HTMLCanvasElement, { background, selectionColor, input }: ViewOptions) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -38,8 +60,99 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
 
   const skin = new THREE.MeshStandardMaterial(SKIN)
   const mesh = new THREE.Mesh(undefined, skin)
+  mesh.raycast = acceleratedRaycast
   scene.add(mesh)
-  const decals = createDecals(scene)
+  const decals = createDecals(scene, selectionColor)
+
+  const raycaster = new THREE.Raycaster()
+  raycaster.firstHitOnly = true
+  const ndc = new THREE.Vector2()
+
+  /** The skin under a point of the canvas. */
+  function cast({ x, y }: Point) {
+    if (!mesh.geometry.boundsTree) return undefined
+    camera.updateMatrixWorld()
+    raycaster.setFromCamera(ndc.set((x / canvas.clientWidth) * 2 - 1, 1 - (y / canvas.clientHeight) * 2), camera)
+    const hit = raycaster.intersectObject(mesh)[0]
+    return hit?.faceIndex != null && hit.barycoord ? { anchor: { triangle: hit.faceIndex, weights: hit.barycoord }, distance: hit.distance } : undefined
+  }
+
+  function decalsAt(at: Point, slackPixels: number): DecalHit[] {
+    const hit = cast(at)
+    if (!hit) return []
+    const metresPerPixel = (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * hit.distance) / canvas.clientHeight
+    return decals
+      .at(hit.anchor, slackPixels * metresPerPixel)
+      .map(({ id, ink }) => ({ id, ink, depth: decals.point(id).distanceTo(camera.position) }))
+  }
+
+  function toCanvas(point: THREE.Vector3): Point {
+    const { x, y } = point.clone().project(camera)
+    return { x: ((x + 1) / 2) * canvas.clientWidth, y: ((1 - y) / 2) * canvas.clientHeight }
+  }
+
+  function onCanvas(event: MouseEvent): Point {
+    const rect = canvas.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  function toPointer(event: PointerEvent): Pointer {
+    return { id: event.pointerId, ...onCanvas(event), time: event.timeStamp }
+  }
+
+  /** The Decal a single pointer drags, and the offset from the pointer to its point. */
+  let grabbed: { id: string; offset: Point } | null = null
+  const down = new Set<number>()
+
+  /** Keeps the event from OrbitControls, whose listeners on the canvas come after these. */
+  function claim(event: Event) {
+    // A Decal's gesture takes over from a framing move, as OrbitControls does, so the camera holds still under it.
+    move?.stop()
+    event.stopImmediatePropagation()
+    event.preventDefault()
+  }
+
+  const listeners: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } = {
+    pointerdown(event) {
+      // Other mouse buttons pan the camera.
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      down.add(event.pointerId)
+      const pointer = toPointer(event)
+      if (!input.pointerDown(pointer, decalsAt(pointer, event.pointerType === 'mouse' ? 0 : FINGER_SLACK))) return
+      claim(event)
+      canvas.setPointerCapture(event.pointerId)
+    },
+    pointermove(event) {
+      if (!down.has(event.pointerId)) return
+      const pointer = toPointer(event)
+      let skin: SkinHit<Anchor> | null = null
+      if (grabbed && down.size === 1) {
+        const hit = cast({ x: pointer.x + grabbed.offset.x, y: pointer.y + grabbed.offset.y })
+        if (hit) skin = { anchor: hit.anchor, depth: hit.distance }
+      }
+      if (input.pointerMove(pointer, skin)) claim(event)
+    },
+    pointerup(event) {
+      if (lift(event)) input.pointerUp(toPointer(event))
+    },
+    pointercancel(event) {
+      if (lift(event) && input.pointerCancel(toPointer(event))) claim(event)
+    },
+    wheel(event) {
+      // Shift turns the wheel sideways in some browsers.
+      const delta = (event.deltaY || event.deltaX) * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1)
+      if (input.wheel({ delta, shift: event.shiftKey }, decalsAt(onCanvas(event), 0))) claim(event)
+    },
+  }
+
+  function lift(event: PointerEvent) {
+    if (!down.delete(event.pointerId)) return false
+    if (!down.size) grabbed = null
+    return true
+  }
+
+  // Registered before OrbitControls, so a Decal's gesture can keep its pointers from the camera.
+  for (const [type, listener] of Object.entries(listeners)) canvas.addEventListener(type, listener as EventListener, { passive: false })
 
   const controls = new OrbitControls(camera, canvas)
   controls.minPolarAngle = POLE_GAP
@@ -117,7 +230,6 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   })
   resizer.observe(canvas)
 
-  const raycaster = new THREE.Raycaster()
   const centreOfView = new THREE.Vector2(0, 0)
 
   /** Where a ray from the centre of the view hits the skin, else the skin nearest the orbit target. */
@@ -192,12 +304,39 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
       draw()
     },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */
-    addDecal(design: Design) {
-      decals.add(design, aim(), new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion))
+    addDecal(id: string, design: Design) {
+      decals.add(id, design, aim(), new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion))
+      draw()
+    },
+    select(id: string | null) {
+      decals.select(id)
+      draw()
+    },
+    /** An sRGB hex. */
+    setSelectionColor(hex: string) {
+      decals.setSelectionColor(hex)
+      draw()
+    },
+    grab(id: string, at: Point) {
+      const point = toCanvas(decals.point(id))
+      grabbed = { id, offset: { x: point.x - at.x, y: point.y - at.y } }
+    },
+    moveDecal(id: string, anchor: Anchor) {
+      decals.move(id, anchor)
+      draw()
+    },
+    transformDecal(id: string, transform: Transform) {
+      decals.transform(id, transform)
+      draw()
+    },
+    removeDecal(id: string) {
+      if (grabbed?.id === id) grabbed = null
+      decals.remove(id)
       draw()
     },
     dispose() {
       move?.stop()
+      for (const [type, listener] of Object.entries(listeners)) canvas.removeEventListener(type, listener as EventListener)
       resizer.disconnect()
       controls.dispose()
       decals.dispose()

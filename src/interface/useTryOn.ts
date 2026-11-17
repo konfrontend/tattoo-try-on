@@ -16,6 +16,7 @@ export function useTryOn(options: TryOnOptions) {
     bodyPart: options.bodyPart,
     decals: [],
     full: false,
+    selectedId: null,
   }))
   const [tryOn, setTryOn] = useState<TryOn | null>(null)
 

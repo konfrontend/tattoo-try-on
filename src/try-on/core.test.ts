@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createCore } from './core'
-import type { Renderer } from './core'
+import type { Core, DecalHit, Renderer, Transform } from './core'
 import type { Design } from '.'
 
 const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' } } as const
@@ -37,8 +37,14 @@ function recordingRenderer() {
   const renderer: Renderer = {
     setBodyType: (id) => calls.push(['setBodyType', id]),
     setSkinTone: (hex) => calls.push(['setSkinTone', hex]),
+    setSelectionColor: (hex) => calls.push(['setSelectionColor', hex]),
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
     addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
+    select: (id) => calls.push(['select', id]),
+    grab: (id, at) => calls.push(['grab', id, at]),
+    moveDecal: (id, anchor) => calls.push(['moveDecal', id, anchor]),
+    transformDecal: (id, transform) => calls.push(['transformDecal', id, transform]),
+    removeDecal: (id) => calls.push(['removeDecal', id]),
   }
   return { renderer, calls }
 }
@@ -80,4 +86,156 @@ test('drops a queued Body type change set back to the Body type on screen', () =
 
   expect(core.getSnapshot().nextBodyType).toBeNull()
   expect(calls).toEqual([])
+})
+
+function readyCore() {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  core.ready(renderer)
+  const [a, b, c] = ['feet', 'spirals', 'abstract'].map((id) => core.addDecal(design(id))!)
+  return { core, calls, a, b, c }
+}
+
+function tap(core: Core, x: number, hits: DecalHit[], time = 0) {
+  core.pointerDown({ id: 1, x, y: 100, time }, hits)
+  core.pointerUp({ id: 1, x, y: 100, time: time + 100 })
+}
+
+test('a tap on a Decal selects it, and a tap on bare skin or the background deselects', () => {
+  const { core, a } = readyCore()
+
+  tap(core, 100, [{ id: a, ink: true, depth: 0.5 }])
+  expect(core.getSnapshot().selectedId).toBe(a)
+
+  tap(core, 300, [])
+  expect(core.getSnapshot().selectedId).toBeNull()
+})
+
+test('a tap picks ink over an empty part of a rectangle, then the Decal on top', () => {
+  const { core, a, b, c } = readyCore()
+
+  tap(core, 100, [{ id: c, ink: false, depth: 0.5 }, { id: a, ink: true, depth: 0.5 }])
+  expect(core.getSnapshot().selectedId).toBe(a)
+
+  tap(core, 300, [])
+  tap(core, 100, [{ id: a, ink: true, depth: 0.5 }, { id: b, ink: true, depth: 0.5 }, { id: c, ink: false, depth: 0.5 }])
+  expect(core.getSnapshot().selectedId).toBe(b)
+})
+
+test('repeated taps on the selected Decal reach every Decal under the finger, top first, then around again', () => {
+  const { core, a, b, c } = readyCore()
+  const overlap = [{ id: a, ink: true, depth: 0.5 }, { id: b, ink: false, depth: 0.5 }, { id: c, ink: true, depth: 0.5 }]
+
+  const picked = [0, 1, 2, 3].map((i) => {
+    tap(core, 100, overlap, i * 1000)
+    return core.getSnapshot().selectedId
+  })
+
+  expect(picked).toEqual([c, b, a, c])
+})
+
+test('the first finger decides who owns the touch: a Decal under it, else the camera', () => {
+  const { core, a } = readyCore()
+  const onA = [{ id: a, ink: true, depth: 0.5 }]
+
+  expect(core.pointerDown({ id: 1, x: 100, y: 100, time: 0 }, onA)).toBe(true)
+  expect(core.pointerDown({ id: 2, x: 300, y: 100, time: 10 }, [])).toBe(true)
+  expect(core.pointerUp({ id: 2, x: 300, y: 100, time: 20 })).toBe(true)
+  expect(core.pointerUp({ id: 1, x: 100, y: 100, time: 30 })).toBe(true)
+
+  expect(core.pointerDown({ id: 3, x: 300, y: 100, time: 1000 }, [])).toBe(false)
+  expect(core.pointerDown({ id: 4, x: 100, y: 100, time: 1010 }, onA)).toBe(false)
+  expect(core.pointerMove({ id: 4, x: 150, y: 100, time: 1020 }, { anchor: 'forearm', depth: 0.5 })).toBe(false)
+  expect(core.pointerUp({ id: 4, x: 150, y: 100, time: 1030 })).toBe(false)
+  expect(core.pointerUp({ id: 3, x: 300, y: 100, time: 1040 })).toBe(false)
+  expect(core.getSnapshot().selectedId).toBe(a)
+})
+
+test('a drag moves the Decal along the skin, stays when the finger leaves the skin, and refuses a jump to another limb', () => {
+  const { core, calls, a } = readyCore()
+  const moves = () => calls.filter(([command]) => command === 'moveDecal').map(([, id, anchor]) => [id, anchor])
+  core.pointerDown({ id: 1, x: 100, y: 100, time: 0 }, [{ id: a, ink: true, depth: 0.5 }])
+  expect(calls.at(-1)).toEqual(['grab', a, { x: 100, y: 100 }])
+
+  core.pointerMove({ id: 1, x: 104, y: 100, time: 10 }, { anchor: 'within a tap', depth: 0.5 })
+  core.pointerMove({ id: 1, x: 120, y: 100, time: 20 }, { anchor: 'forearm', depth: 0.52 })
+  core.pointerMove({ id: 1, x: 140, y: 100, time: 30 }, null)
+  core.pointerMove({ id: 1, x: 160, y: 100, time: 40 }, { anchor: 'thigh', depth: 0.58 })
+  core.pointerMove({ id: 1, x: 130, y: 100, time: 50 }, { anchor: 'wrist', depth: 0.56 })
+  core.pointerUp({ id: 1, x: 130, y: 100, time: 60 })
+
+  expect(moves()).toEqual([
+    [a, 'forearm'],
+    [a, 'wrist'],
+  ])
+})
+
+test('a second finger turns a drag into a pinch that scales and rotates, and lifting one goes back to a drag', () => {
+  const { core, calls, a } = readyCore()
+  core.pointerDown({ id: 1, x: 100, y: 100, time: 0 }, [{ id: a, ink: true, depth: 0.5 }])
+  core.pointerDown({ id: 2, x: 200, y: 100, time: 10 }, [])
+
+  // A quarter turn clockwise on screen, then twice as far apart.
+  core.pointerMove({ id: 2, x: 100, y: 200, time: 20 }, { anchor: 'pinched', depth: 0.5 })
+  core.pointerMove({ id: 2, x: 100, y: 300, time: 30 }, { anchor: 'pinched', depth: 0.5 })
+  expect(calls.at(-1)).toEqual(['transformDecal', a, { scale: 2, angle: -Math.PI / 2 }])
+
+  core.pointerUp({ id: 1, x: 100, y: 100, time: 40 })
+  expect(calls.at(-1)).toEqual(['grab', a, { x: 100, y: 300 }])
+  core.pointerMove({ id: 2, x: 100, y: 320, time: 50 }, { anchor: 'dragged', depth: 0.5 })
+  expect(calls.at(-1)).toEqual(['moveDecal', a, 'dragged'])
+  expect(calls.some(([, , anchor]) => anchor === 'pinched')).toBe(false)
+})
+
+test('the wheel over a Decal selects it, scales it, and with shift rotates it; elsewhere it is left to the camera', () => {
+  const { core, calls, a } = readyCore()
+  const transforms = () => calls.filter(([command]) => command === 'transformDecal').map(([, , transform]) => transform as Transform)
+
+  expect(core.wheel({ delta: -100, shift: false }, [{ id: a, ink: false, depth: 0.5 }])).toBe(true)
+  expect(core.getSnapshot().selectedId).toBe(a)
+  expect(core.wheel({ delta: 100, shift: true }, [{ id: a, ink: false, depth: 0.5 }])).toBe(true)
+  expect(core.wheel({ delta: 100, shift: false }, [])).toBe(false)
+
+  const [grown, turned] = transforms()
+  expect(grown.scale).toBeGreaterThan(1)
+  expect(grown.angle).toBe(0)
+  expect(turned.scale).toBe(grown.scale)
+  expect(turned.angle).toBeLessThan(0)
+  expect(transforms()).toHaveLength(2)
+})
+
+test('removing the selected Decal deselects it and makes room for another', () => {
+  const { core, calls, a, b } = readyCore()
+  for (let i = 3; i < 10; i++) core.addDecal(design('feet'))
+  tap(core, 100, [{ id: b, ink: true, depth: 0.5 }])
+
+  core.removeDecal(b)
+
+  expect(core.getSnapshot()).toMatchObject({ selectedId: null, full: false })
+  expect(core.getSnapshot().decals.map(({ id }) => id)).not.toContain(b)
+  expect(core.getSnapshot().decals[0].id).toBe(a)
+  expect(calls.at(-1)).toEqual(['removeDecal', b])
+})
+
+test('a Decal removed before ready is never sent', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  const kept = core.addDecal(design('feet'))
+  core.removeDecal(core.addDecal(design('spirals'))!)
+
+  core.ready(renderer)
+
+  expect(calls).toEqual([['addDecal', kept, 'feet']])
+})
+
+test('a cancelled press is not a tap', () => {
+  const { core, a } = readyCore()
+
+  core.pointerDown({ id: 1, x: 100, y: 100, time: 0 }, [])
+  core.pointerCancel({ id: 1, x: 100, y: 100, time: 50 })
+  tap(core, 100, [{ id: a, ink: true, depth: 0.5 }], 100)
+  core.pointerDown({ id: 1, x: 300, y: 100, time: 1000 }, [])
+  core.pointerCancel({ id: 1, x: 300, y: 100, time: 1050 })
+
+  expect(core.getSnapshot().selectedId).toBe(a)
 })

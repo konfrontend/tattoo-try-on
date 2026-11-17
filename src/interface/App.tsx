@@ -15,6 +15,11 @@ const START_SKIN_TONE = skinTone(0.5, 0.5)
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
+/** The Accent on <html>, as the hex look.css gives it. */
+function accentColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+}
+
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
   const [tone, setTone] = useState(START_SKIN_TONE)
@@ -22,14 +27,15 @@ export function App() {
     dollSet,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
-    selectionColor: getComputedStyle(document.documentElement).getPropertyValue('--accent'),
+    selectionColor: accentColor(),
     background: '#000',
   })
   const unsupported = snapshot.status === 'unsupported'
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent
-  }, [accent])
+    tryOn?.setSelectionColor(accentColor())
+  }, [accent, tryOn])
 
   return (
     <>
@@ -53,6 +59,14 @@ export function App() {
           )}
         </div>
         <Menu accent={accent} onAccent={setAccent} />
+        {snapshot.selectedId && (
+          <button
+            className="fixed bottom-[calc(var(--spacing-strip)+2*var(--spacing-gutter)+var(--spacing-target)+env(safe-area-inset-bottom))] left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] h-target border-line border-ink bg-ground px-gutter shadow-raised pressable"
+            onClick={() => tryOn?.removeDecal(snapshot.selectedId!)}
+          >
+            delete
+          </button>
+        )}
         <BodyPartPicker paperDoll={paperDoll} bodyPart={snapshot.bodyPart} onBodyPart={(id, side) => tryOn?.setBodyPart(id, side)} />
         <BodyTypeSkinTone
           bodyTypes={dollSet.bodyTypes}
