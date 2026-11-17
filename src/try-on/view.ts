@@ -2,8 +2,11 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
+import { createDecals, SKIN } from './decals'
+import type { Anchor } from './decals'
 import { frameBodyPart } from './framing'
-import type { BodyPart, Side } from '.'
+import type { Body } from './body'
+import type { BodyPart, Design, Side } from '.'
 
 const FOV = 35
 /** Pan keeps the orbit target within the body's bounding box grown by this much, in metres. */
@@ -33,9 +36,10 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   key.position.set(-0.6, 0.8, 0.3)
   camera.add(key)
 
-  const skin = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 })
+  const skin = new THREE.MeshStandardMaterial(SKIN)
   const mesh = new THREE.Mesh(undefined, skin)
   scene.add(mesh)
+  const decals = createDecals(scene)
 
   const controls = new OrbitControls(camera, canvas)
   controls.minPolarAngle = POLE_GAP
@@ -113,6 +117,31 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   })
   resizer.observe(canvas)
 
+  const raycaster = new THREE.Raycaster()
+  const centreOfView = new THREE.Vector2(0, 0)
+
+  /** Where a ray from the centre of the view hits the skin, else the skin nearest the orbit target. */
+  function aim(): Anchor {
+    camera.updateMatrixWorld()
+    raycaster.setFromCamera(centreOfView, camera)
+    const hit = raycaster.intersectObject(mesh)[0]
+    if (hit?.faceIndex != null && hit.barycoord) return { triangle: hit.faceIndex, weights: hit.barycoord.clone() }
+
+    const position = mesh.geometry.getAttribute('position')
+    const vertex = new THREE.Vector3()
+    let nearest = 0
+    let least = Infinity
+    for (let v = 0; v < position.count; v++) {
+      const distance = vertex.fromBufferAttribute(position, v).distanceToSquared(controls.target)
+      if (distance < least) [nearest, least] = [v, distance]
+    }
+    const index = mesh.geometry.index!.array
+    const corner = Array.prototype.indexOf.call(index, nearest)
+    const weights = new THREE.Vector3()
+    weights.setComponent(corner % 3, 1)
+    return { triangle: Math.floor(corner / 3), weights }
+  }
+
   /** Places the camera at `position` looking at `target`, and orbits around `target`; the change listener draws. */
   function look(target: THREE.Vector3, position: THREE.Vector3) {
     controls.target.copy(target)
@@ -121,9 +150,11 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   }
 
   return {
-    /** Swaps the body without moving the camera; `frame` it next. The caller owns the geometry. */
-    show(geometry: THREE.BufferGeometry) {
+    /** Swaps the body, keeping its Decals, without moving the camera; `frame` it next. The caller owns the geometry. */
+    show(body: Body) {
+      const { geometry } = body
       mesh.geometry = geometry
+      decals.show(body)
       panLimit.copy(geometry.boundingBox!).expandByScalar(PAN_MARGIN)
       // The observer may not have reported the canvas size yet, and framing needs its aspect.
       resize()
@@ -160,10 +191,16 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
       skin.color.set(hex)
       draw()
     },
+    /** At the centre of the view, its up along screen up; on top of the Decals before it. */
+    addDecal(design: Design) {
+      decals.add(design, aim(), new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion))
+      draw()
+    },
     dispose() {
       move?.stop()
       resizer.disconnect()
       controls.dispose()
+      decals.dispose()
       skin.dispose()
       renderer.dispose()
     },

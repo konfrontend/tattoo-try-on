@@ -1,4 +1,5 @@
 import type { Body } from './body'
+import { createCore } from './core'
 import type { View } from './view'
 
 export interface BodyType {
@@ -55,9 +56,19 @@ export interface TryOnSnapshot {
   skinTone: string
   /** The Body part the camera frames, from the Doll set. */
   bodyPart: { id: string; side: Side }
+  /** In placement order, which is render order: the last is on top. */
+  decals: { id: string; designId: string }[]
+  /** No room for another Decal. */
+  full: boolean
 }
 
-/** Commands sent before `ready` are queued; only the last of each kind applies. */
+/** A Design as the Try-on sees it; the Designs module owns the rest. */
+export interface Design {
+  id: string
+  image: ImageBitmap
+}
+
+/** Commands sent before `ready` are queued; only the last of each setting applies, and every Decal. */
 export interface TryOn {
   getSnapshot(): TryOnSnapshot
   subscribe(listener: () => void): () => void
@@ -65,6 +76,8 @@ export interface TryOn {
   setSkinTone(hex: string): void
   /** Moves the camera to the Body part, dropping any orbit. */
   setBodyPart(id: string, side: Side): void
+  /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
+  addDecal(design: Design): string | null
   dispose(): void
 }
 
@@ -77,8 +90,7 @@ async function canRender(canvas: HTMLCanvasElement) {
 }
 
 export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, bodyPart, background }: TryOnOptions): TryOn {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType: dollSet.bodyTypes[0].id, nextBodyType: null, skinTone, bodyPart }
-  const listeners = new Set<() => void>()
+  const core = createCore({ bodyType: dollSet.bodyTypes[0].id, skinTone, bodyPart })
   let disposed = false
   let view: View | undefined
   /** One load per Body type, kept so switching back is instant. */
@@ -86,50 +98,49 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
   let loadBodyType: ((id: string) => Promise<Body>) | undefined
   let shown: Body | undefined
 
-  function update(next: Partial<TryOnSnapshot>) {
-    if (disposed) return
-    snapshot = { ...snapshot, ...next }
-    listeners.forEach((listener) => listener())
-  }
-
   async function start() {
-    if (!(await canRender(canvas))) return update({ status: 'unsupported' })
+    if (!(await canRender(canvas))) return core.fail('unsupported')
     // three.js loads apart from the page, so the interface shows before it.
-    const [{ loadBody, loadSubdivision }, { createView }] = await Promise.all([import('./body'), import('./view')])
+    const [{ loadBody, loadTopology }, { createView }] = await Promise.all([import('./body'), import('./view')])
     // React StrictMode disposes the first Try-on at once; it should not build a renderer.
     if (disposed) return
-    const subdivision = loadSubdivision(dollSet)
+    const topology = loadTopology(dollSet)
     loadBodyType = (id) => {
       let body = bodies.get(id)
       if (!body) {
         const { mesh } = dollSet.bodyTypes.find((bodyType) => bodyType.id === id)!
-        body = subdivision.then((loaded) => loadBody(dollSet, mesh, loaded))
+        body = topology.then((loaded) => loadBody(dollSet, mesh, loaded))
         // Awaited where it is shown; this keeps a failure from going unhandled when the Try-on is disposed first.
         body.catch(() => {})
         bodies.set(id, body)
       }
       return body
     }
-    const bodyLoading = loadBodyType(snapshot.bodyType)
+    const bodyLoading = loadBodyType(core.getSnapshot().bodyType)
     const created = await createView(canvas, background)
     if (disposed) return created.dispose()
     view = created
     const loaded = await bodyLoading
     if (disposed) return
-    view.setSkinTone(snapshot.skinTone)
+    // The first body shows as the Try-on was created; commands sent while it loaded follow from the queue.
+    view.setSkinTone(skinTone)
     showBody(loaded)
-    update({ status: 'ready' })
-    if (snapshot.nextBodyType) swapBody(snapshot.nextBodyType)
+    core.ready({
+      setBodyType: swapBody,
+      setSkinTone: (hex) => view!.setSkinTone(hex),
+      setBodyPart: () => frame({ cut: false }),
+      addDecal: (_, design) => view!.addDecal(design),
+    })
   }
 
   function showBody(next: Body) {
     shown = next
-    view!.show(next.geometry)
+    view!.show(next)
     frame({ cut: true })
   }
 
   function frame({ cut }: { cut: boolean }) {
-    const { id, side } = snapshot.bodyPart
+    const { id, side } = core.getSnapshot().bodyPart
     view!.frame(dollSet.bodyParts.find((bodyPart) => bodyPart.id === id)!, side, shown!.joints, { cut })
   }
 
@@ -142,43 +153,29 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
       console.error(error)
       // Picking it again retries.
       bodies.delete(id)
-      if (snapshot.nextBodyType === id) update({ nextBodyType: null })
+      core.dropBodyType(id)
       return
     }
-    if (disposed || snapshot.nextBodyType !== id) return
+    if (disposed || core.getSnapshot().nextBodyType !== id) return
     showBody(loaded)
-    update({ bodyType: id, nextBodyType: null })
+    core.showBodyType(id)
   }
 
   start().catch((error) => {
     console.error(error)
-    update({ status: 'error' })
+    core.fail('error')
   })
 
   return {
-    getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    setBodyType(id) {
-      if (disposed) return
-      update({ nextBodyType: id === snapshot.bodyType ? null : id })
-      if (snapshot.status === 'ready' && snapshot.nextBodyType) swapBody(id)
-    },
-    setSkinTone(hex) {
-      if (disposed) return
-      update({ skinTone: hex })
-      if (snapshot.status === 'ready') view!.setSkinTone(hex)
-    },
-    setBodyPart(id, side) {
-      if (disposed) return
-      update({ bodyPart: { id, side } })
-      if (snapshot.status === 'ready') frame({ cut: false })
-    },
+    getSnapshot: core.getSnapshot,
+    subscribe: core.subscribe,
+    setBodyType: core.setBodyType,
+    setSkinTone: core.setSkinTone,
+    setBodyPart: core.setBodyPart,
+    addDecal: core.addDecal,
     dispose() {
       disposed = true
-      listeners.clear()
+      core.dispose()
       view?.dispose()
       bodies.forEach((loading) => loading.then(({ geometry }) => geometry.dispose(), () => {}))
     },

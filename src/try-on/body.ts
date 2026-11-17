@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu'
 import { applySubdivision, subdivide } from './subdivision'
 import type { Subdivision } from './subdivision'
+import { vertexAdjacency } from './wrap'
+import type { Adjacency } from './wrap'
 import type { DollSet } from '.'
 
 /** Each joint helper is a cube. */
@@ -12,12 +14,19 @@ async function fetchBuffer(url: string) {
   return response.arrayBuffer()
 }
 
+export interface Topology {
+  subdivision: Subdivision
+  /** Of the subdivided vertices. */
+  adjacency: Adjacency
+}
+
 /** Shared by every Body type of a Doll set. */
-export async function loadSubdivision(dollSet: DollSet): Promise<Subdivision> {
+export async function loadTopology(dollSet: DollSet): Promise<Topology> {
   const quads = new Uint16Array(await fetchBuffer(dollSet.quads))
   let coarseCount = 0
   for (const v of quads) coarseCount = Math.max(coarseCount, v + 1)
-  return subdivide(quads, coarseCount)
+  const subdivision = subdivide(quads, coarseCount)
+  return { subdivision, adjacency: vertexAdjacency(subdivision.triangles, subdivision.vertexCount) }
 }
 
 /**
@@ -41,10 +50,12 @@ export interface Body {
   geometry: THREE.BufferGeometry
   /** Joint helper centres by name. */
   joints: Map<string, THREE.Vector3>
+  /** The Doll set's, shared by every Body type. */
+  adjacency: Adjacency
 }
 
 /** The subdivided body of one Body type. */
-export async function loadBody(dollSet: DollSet, meshUrl: string, subdivision: Subdivision): Promise<Body> {
+export async function loadBody(dollSet: DollSet, meshUrl: string, { subdivision, adjacency }: Topology): Promise<Body> {
   const { positions, bodyCount } = await decodeMesh(meshUrl, dollSet.joints.length)
   if (bodyCount !== subdivision.coarseCount) throw new Error(`${meshUrl} does not fit the Doll set's quads`)
   const joints = new Map(
@@ -61,5 +72,5 @@ export async function loadBody(dollSet: DollSet, meshUrl: string, subdivision: S
   geometry.computeVertexNormals()
   geometry.computeBoundingBox()
   geometry.computeBoundingSphere()
-  return { geometry, joints }
+  return { geometry, joints, adjacency }
 }

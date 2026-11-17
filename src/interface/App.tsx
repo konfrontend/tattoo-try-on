@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { availableDesigns, loadDesign } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
 import { BodyPartPicker } from './BodyPartPicker'
 import { BodyTypeSkinTone } from './BodyTypeSkinTone'
+import { DesignStrip } from './DesignStrip'
 import { Menu } from './Menu'
 import type { Accent } from './Menu'
 import { skinTone } from './skinTone'
@@ -61,6 +63,13 @@ export function App() {
             setTone(next)
             tryOn?.setSkinTone(next.hex)
           }}
+        />
+        <DesignStrip
+          designs={availableDesigns}
+          tone={tone.css}
+          disabled={snapshot.status !== 'ready'}
+          full={snapshot.full}
+          onDesign={(id) => loadDesign(id).then((design) => tryOn?.addDecal(design), console.error)}
         />
       </main>
       {unsupported && (

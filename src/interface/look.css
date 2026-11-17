@@ -59,6 +59,10 @@
   border-width: var(--line);
 }
 
+@utility border-t-line {
+  border-top-width: var(--line);
+}
+
 @utility border-b-line {
   border-bottom-width: var(--line);
 }
