@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+@import '@fontsource/space-mono/400.css';
+
+@theme {
+  --color-*: initial;
+  --color-ground: #000;
+  --color-ink: #fff;
+  --color-teal-blue: #4a8a8c;
+  --color-yellow-iris: #eee78e;
+  --color-hot-pink: #e55982;
+
+  --radius-*: initial;
+
+  --font-*: initial;
+  --font-mono: 'Space Mono', monospace;
+  --default-font-family: var(--font-mono);
+  --text-*: initial;
+  --text-base: 14px;
+  --text-base--line-height: 1.1;
+  --text-sign: 24px;
+  --text-sign--line-height: 1;
+
+  --spacing-inset: 4px;
+  --spacing-gutter: 8px;
+  --spacing-edge: 16px;
+  --spacing-target: 44px;
+  --spacing-tile: 56px;
+  --spacing-strip: 74px;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --shadow-raised: var(--offset) var(--offset) 0 var(--accent);
+}
+
+/* The Accent is set on <html> so Base UI popups, portalled to <body>, follow it too. */
+:root {
+  --accent: var(--color-teal-blue);
+  --offset: 4px;
+  --line: 2px;
+}
+:root[data-accent='yellow-iris'] {
+  --accent: var(--color-yellow-iris);
+}
+:root[data-accent='hot-pink'] {
+  --accent: var(--color-hot-pink);
+}
+
+@utility border-line {
+  border-width: var(--line);
+}
+
+@utility pressable {
+  &:active:not(:disabled) {
+    translate: var(--offset) var(--offset);
+    box-shadow: none;
+  }
+}
+
+/* noise.png is black where the Accent is hidden: about 80% of its 128 px, so 20% of the Accent shows through in 2 px grains. */
+@utility noise {
+  background: url('./noise.png') 0 0 / 256px 256px, var(--accent);
+  image-rendering: pixelated;
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    overscroll-behavior: none;
+  }
+
+  /* On body, not html, so 1rem stays 16px for Tailwind's rem-based defaults. */
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    /* Base UI: iOS 26 Safari backdrops need it to cover the visual viewport after a scroll. */
+    position: relative;
+  }
+
+  /* Base UI: a stacking context so portalled popups always sit above the page. */
+  #root {
+    isolation: isolate;
+  }
+}
