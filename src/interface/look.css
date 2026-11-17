@@ -29,6 +29,10 @@
   --spacing-tile: 56px;
   --spacing-strip: 74px;
 
+  --breakpoint-*: initial;
+  /* From here the Design strip and the controls row gather into a centred dock. */
+  --breakpoint-dock: 900px;
+
   --animate-blink: blink 1s steps(1) infinite;
   @keyframes blink {
     50% {
@@ -47,6 +51,17 @@
   --accent: var(--color-teal-blue);
   --offset: 4px;
   --line: 2px;
+}
+
+/* From the viewport bottom: the bottom of the controls row above the Design strip, and its top plus a gutter. */
+:root {
+  --controls-bottom: calc(var(--spacing-strip) + var(--spacing-gutter) + env(safe-area-inset-bottom));
+  --controls-top: calc(var(--controls-bottom) + var(--spacing-target) + var(--spacing-gutter));
+
+  /* The Design strip floats an edge up and gains a bottom line; the gap above it stays the phone's. */
+  @variant dock {
+    --controls-bottom: calc(var(--spacing-edge) + var(--spacing-strip) + var(--line) + var(--spacing-gutter) + env(safe-area-inset-bottom));
+  }
 }
 :root[data-accent='yellow-iris'] {
   --accent: var(--color-yellow-iris);

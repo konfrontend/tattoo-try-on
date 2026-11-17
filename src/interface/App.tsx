@@ -64,23 +64,25 @@ export function App() {
         <Menu accent={accent} onAccent={setAccent} />
         {snapshot.selectedId && (
           <button
-            className="fixed bottom-[calc(var(--spacing-strip)+2*var(--spacing-gutter)+var(--spacing-target)+env(safe-area-inset-bottom))] left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] h-target border-line border-ink bg-ground px-gutter shadow-raised pressable"
+            className="fixed bottom-(--controls-top) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] h-target border-line border-ink bg-ground px-gutter shadow-raised pressable"
             onClick={() => tryOn?.removeDecal(snapshot.selectedId!)}
           >
             delete
           </button>
         )}
-        <BodyPartPicker paperDoll={paperDoll} bodyPart={snapshot.bodyPart} onBodyPart={(id, side) => tryOn?.setBodyPart(id, side)} />
-        <BodyTypeSkinTone
-          bodyTypes={dollSet.bodyTypes}
-          bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
-          onBodyType={(id) => tryOn?.setBodyType(id)}
-          tone={tone}
-          onTone={(next) => {
-            setTone(next)
-            tryOn?.setSkinTone(next.hex)
-          }}
-        />
+        <div className="pointer-events-none fixed right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] bottom-(--controls-bottom) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] flex justify-between gap-gutter *:pointer-events-auto *:shrink-0 dock:justify-center">
+          <BodyPartPicker paperDoll={paperDoll} bodyPart={snapshot.bodyPart} onBodyPart={(id, side) => tryOn?.setBodyPart(id, side)} />
+          <BodyTypeSkinTone
+            bodyTypes={dollSet.bodyTypes}
+            bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+            onBodyType={(id) => tryOn?.setBodyType(id)}
+            tone={tone}
+            onTone={(next) => {
+              setTone(next)
+              tryOn?.setSkinTone(next.hex)
+            }}
+          />
+        </div>
         <DesignStrip
           designs={strip}
           tone={tone.css}

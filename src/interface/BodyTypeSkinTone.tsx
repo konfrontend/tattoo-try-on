@@ -84,7 +84,7 @@ export function BodyTypeSkinTone({
   onTone: (tone: SkinTone) => void
 }) {
   return (
-    <div className="fixed right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] bottom-[calc(var(--spacing-strip)+var(--spacing-gutter)+env(safe-area-inset-bottom))] flex shadow-raised">
+    <div className="flex shadow-raised">
       <Menu.Root orientation="horizontal">
         <Menu.Trigger
           aria-label={`body type: ${bodyType}`}

@@ -46,7 +46,7 @@ function useConfirm() {
 }
 
 /**
- * One row along the bottom: the upload tile, then the tiles in `designs`. Each tile shows its Design on the Skin tone,
+ * One row along the bottom, or centred in the dock: the upload tile, then the tiles in `designs`. Each tile shows its Design on the Skin tone,
  * so black and white ink both show.
  */
 export function DesignStrip({
@@ -81,8 +81,8 @@ export function DesignStrip({
   const message = notice ?? (full ? 'limit reached: 10 placed' : uploadsFull ? '5 uploads: remove one first' : null)
 
   return (
-    <div className="noise fixed inset-x-0 bottom-0 border-t-line border-ink pb-[env(safe-area-inset-bottom)]">
-      <div className="flex h-strip items-center gap-gutter overflow-x-auto px-[calc(var(--spacing-edge)+env(safe-area-inset-left))] [scrollbar-width:none]">
+    <div className="noise fixed inset-x-0 bottom-0 border-t-line border-ink pb-[env(safe-area-inset-bottom)] dock:right-auto dock:bottom-[calc(var(--spacing-edge)+env(safe-area-inset-bottom))] dock:left-1/2 dock:w-max dock:max-w-[70vw] dock:-translate-x-1/2 dock:border-line dock:pb-0">
+      <div className="flex h-strip items-center gap-gutter overflow-x-auto px-[calc(var(--spacing-edge)+env(safe-area-inset-left))] [scrollbar-width:none] dock:px-gutter">
         <button
           aria-label="upload a design"
           disabled={uploadsFull}

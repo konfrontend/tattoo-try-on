@@ -26,7 +26,7 @@ function PaperDoll({ drawing, chosen, onPick }: { drawing: PaperDollDrawing; cho
   }
 
   return (
-    <svg viewBox={`0 0 ${drawing.width} ${drawing.height}`} className="min-h-0 max-w-full overflow-visible px-edge">
+    <svg viewBox={`0 0 ${drawing.width} ${drawing.height}`} preserveAspectRatio="xMidYMin meet" className="size-full min-h-0 overflow-visible px-edge">
       {drawing.pieces.map(({ bodyPartId, outline, lines }) => (
         <g
           key={bodyPartId}
@@ -66,12 +66,12 @@ export function BodyPartPicker({
   const [open, setOpen] = useState(false)
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="fixed bottom-[calc(var(--spacing-strip)+var(--spacing-gutter)+env(safe-area-inset-bottom))] left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] flex h-target items-center gap-gutter border-line border-ink bg-ground px-gutter shadow-raised pressable data-popup-open:bg-accent data-popup-open:text-ground">
+      <Dialog.Trigger className="flex h-target items-center gap-gutter border-line border-ink bg-ground px-gutter shadow-raised pressable data-popup-open:bg-accent data-popup-open:text-ground">
         {name(bodyPart.id)}, {bodyPart.side}
         <UpGlyph />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Popup className="fixed top-[calc(var(--spacing-edge)+var(--spacing-target)+var(--spacing-gutter)+env(safe-area-inset-top))] right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] bottom-[calc(var(--spacing-strip)+2*var(--spacing-gutter)+var(--spacing-target)+env(safe-area-inset-bottom))] left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] grid grid-rows-[auto_minmax(0,1fr)_auto] justify-items-center gap-gutter border-line border-ink bg-ground pb-gutter shadow-raised outline-none">
+        <Dialog.Popup className="fixed top-[calc(var(--spacing-edge)+var(--spacing-target)+var(--spacing-gutter)+env(safe-area-inset-top))] right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] bottom-(--controls-top) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] grid dock:inset-x-[30%] grid-rows-[auto_minmax(0,1fr)_auto] justify-items-center gap-gutter border-line border-ink bg-ground pb-gutter shadow-raised outline-none">
           <Dialog.Title className="noise w-full border-b-line border-ink py-inset text-center font-normal">
             <span className="bg-ground px-gutter">body part</span>
           </Dialog.Title>
