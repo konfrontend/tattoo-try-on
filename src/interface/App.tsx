@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { availableDesigns, loadDesign } from '../designs'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
 import { BodyPartPicker } from './BodyPartPicker'
 import { BodyTypeSkinTone } from './BodyTypeSkinTone'
@@ -14,6 +14,8 @@ import './look.css'
 const START_SKIN_TONE = skinTone(0.5, 0.5)
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
+
+const designs = createDesigns()
 
 /** The Accent on <html>, as the hex look.css gives it. */
 function accentColor() {
@@ -31,6 +33,7 @@ export function App() {
     background: '#000',
   })
   const unsupported = snapshot.status === 'unsupported'
+  const strip = useSyncExternalStore(designs.subscribe, designs.getSnapshot)
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent
@@ -79,11 +82,13 @@ export function App() {
           }}
         />
         <DesignStrip
-          designs={availableDesigns}
+          designs={strip}
           tone={tone.css}
           disabled={snapshot.status !== 'ready'}
           full={snapshot.full}
-          onDesign={(id) => loadDesign(id).then((design) => tryOn?.addDecal(design), console.error)}
+          onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
+          onUpload={designs.upload}
+          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
         />
       </main>
       {unsupported && (

@@ -176,6 +176,19 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     } else select(hits[0]?.id ?? null)
   }
 
+  function removeDecal(id: string) {
+    if (disposed || placement(id) < 0) return
+    if (id === snapshot.selectedId) select(null)
+    if (touch) {
+      // The touch goes on without it: the camera still ignores its pointers, and a tap cannot pick it.
+      touch.hits = touch.hits.filter((hit) => hit.id !== id)
+    }
+    transforms.delete(id)
+    update({ decals: snapshot.decals.filter((decal) => decal.id !== id), full: false })
+    if (renderer) renderer.removeDecal(id)
+    else queue.delete(`decal ${id}`)
+  }
+
   function send(key: string, command: (to: Renderer<Anchor>) => void) {
     if (renderer) return command(renderer)
     queue.delete(key)
@@ -219,17 +232,9 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       send(`decal ${id}`, (to) => to.addDecal(id, design))
       return id
     },
-    removeDecal(id: string) {
-      if (disposed || placement(id) < 0) return
-      if (id === snapshot.selectedId) select(null)
-      if (touch) {
-        // The touch goes on without it: the camera still ignores its pointers, and a tap cannot pick it.
-        touch.hits = touch.hits.filter((hit) => hit.id !== id)
-      }
-      transforms.delete(id)
-      update({ decals: snapshot.decals.filter((decal) => decal.id !== id), full: false })
-      if (renderer) renderer.removeDecal(id)
-      else queue.delete(`decal ${id}`)
+    removeDecal,
+    removeDecalsOf(designId: string) {
+      for (const { id } of snapshot.decals.filter((decal) => decal.designId === designId)) removeDecal(id)
     },
     /** A pointer goes down on the canvas; true when its touch belongs to a Decal, so the camera ignores it. */
     pointerDown(pointer: Pointer, hits: DecalHit[]) {

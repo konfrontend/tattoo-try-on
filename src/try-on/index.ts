@@ -83,6 +83,7 @@ export interface TryOn {
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
   addDecal(design: Design): string | null
   removeDecal(id: string): void
+  removeDecalsOf(designId: string): void
   /** An sRGB hex. */
   setSelectionColor(hex: string): void
   dispose(): void
@@ -187,6 +188,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     setBodyPart: core.setBodyPart,
     addDecal: core.addDecal,
     removeDecal: core.removeDecal,
+    removeDecalsOf: core.removeDecalsOf,
     setSelectionColor: core.setSelectionColor,
     dispose() {
       disposed = true
