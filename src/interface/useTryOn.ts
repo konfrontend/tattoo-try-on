@@ -2,13 +2,17 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { createTryOn } from '../try-on'
 import type { TryOn, TryOnOptions, TryOnSnapshot } from '../try-on'
 
-const loading: TryOnSnapshot = { status: 'loading' }
-const getLoading = () => loading
+const getNone = () => null
 const subscribeNone = () => () => {}
 
 /** Creates the Try-on on the canvas the returned ref is attached to. `options` are read once. */
 export function useTryOn(options: TryOnOptions) {
   const [initial] = useState(options)
+  const [loading] = useState<TryOnSnapshot>(() => ({
+    status: 'loading',
+    bodyType: options.dollSet.bodyTypes[0].id,
+    skinTone: options.skinTone,
+  }))
   const [tryOn, setTryOn] = useState<TryOn | null>(null)
 
   const ref = useCallback(
@@ -24,6 +28,6 @@ export function useTryOn(options: TryOnOptions) {
     [initial],
   )
 
-  const snapshot = useSyncExternalStore(tryOn?.subscribe ?? subscribeNone, tryOn?.getSnapshot ?? getLoading)
-  return { ref, snapshot }
+  const snapshot = useSyncExternalStore(tryOn?.subscribe ?? subscribeNone, tryOn?.getSnapshot ?? getNone) ?? loading
+  return { ref, snapshot, tryOn }
 }

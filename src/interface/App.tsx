@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
 import { dollSet } from '../doll-set'
+import { BodyTypeSkinTone } from './BodyTypeSkinTone'
 import { Menu } from './Menu'
 import type { Accent } from './Menu'
+import { skinTone } from './skinTone'
 import { useTryOn } from './useTryOn'
 import './look.css'
 
+/** Mid-range, so no tone is presented as the default person. */
+const START_SKIN_TONE = skinTone(0.5, 0.5)
+
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
-  const { ref, snapshot } = useTryOn({
+  const [bodyType, setBodyType] = useState(dollSet.bodyTypes[0].id)
+  const [tone, setTone] = useState(START_SKIN_TONE)
+  const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
+    skinTone: START_SKIN_TONE.hex,
     selectionColor: getComputedStyle(document.documentElement).getPropertyValue('--accent'),
     background: '#000',
   })
@@ -30,6 +38,9 @@ export function App() {
               </span>
             </p>
           )}
+          {snapshot.status === 'ready' && snapshot.bodyType !== bodyType && (
+            <span role="status" aria-label="loading" className="pointer-events-none absolute top-gutter left-gutter h-[1.1em] w-[1ch] animate-blink bg-ink" />
+          )}
           {snapshot.status === 'error' && (
             <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center">
               ERROR
@@ -37,6 +48,19 @@ export function App() {
           )}
         </div>
         <Menu accent={accent} onAccent={setAccent} />
+        <BodyTypeSkinTone
+          bodyTypes={dollSet.bodyTypes}
+          bodyType={bodyType}
+          onBodyType={(id) => {
+            setBodyType(id)
+            tryOn?.setBodyType(id)
+          }}
+          tone={tone}
+          onTone={(next) => {
+            setTone(next)
+            tryOn?.setSkinTone(next.hex)
+          }}
+        />
       </main>
       {unsupported && (
         <div role="alert" className="fixed inset-inset grid place-items-center border-line border-ink p-edge text-center">

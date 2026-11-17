@@ -11,7 +11,7 @@ const POLE_GAP = THREE.MathUtils.degToRad(10)
 /** Vertices this close to the line of sight count as skin on it, in metres; wider than the subdivided edges. */
 const SIGHT_LINE_RADIUS = 0.01
 
-export async function createView(canvas: HTMLCanvasElement, background: string, skinTone: string) {
+export async function createView(canvas: HTMLCanvasElement, background: string) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -27,7 +27,7 @@ export async function createView(canvas: HTMLCanvasElement, background: string, 
   key.position.set(-0.6, 0.8, 0.3)
   camera.add(key)
 
-  const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.62, metalness: 0 })
+  const skin = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 })
   const mesh = new THREE.Mesh(undefined, skin)
   scene.add(mesh)
 
@@ -105,9 +105,8 @@ export async function createView(canvas: HTMLCanvasElement, background: string, 
   resizer.observe(canvas)
 
   return {
-    /** Shows a body whole, from the front. */
+    /** Shows a body whole, from the front. The caller owns the geometry. */
     show(geometry: THREE.BufferGeometry) {
-      mesh.geometry.dispose()
       mesh.geometry = geometry
       const box = geometry.boundingBox!
       panLimit.copy(box).expandByScalar(PAN_MARGIN)
@@ -118,10 +117,14 @@ export async function createView(canvas: HTMLCanvasElement, background: string, 
       controls.update()
       draw()
     },
+    /** An sRGB hex. */
+    setSkinTone(hex: string) {
+      skin.color.set(hex)
+      draw()
+    },
     dispose() {
       resizer.disconnect()
       controls.dispose()
-      mesh.geometry.dispose()
       skin.dispose()
       renderer.dispose()
     },
