@@ -26,6 +26,13 @@
   --spacing-target: 44px;
   --spacing-tile: 56px;
   --spacing-strip: 74px;
+
+  --animate-blink: blink 1s steps(1) infinite;
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 @theme inline {
@@ -48,6 +55,10 @@
 
 @utility border-line {
   border-width: var(--line);
+}
+
+@utility border-b-line {
+  border-bottom-width: var(--line);
 }
 
 @utility pressable {
