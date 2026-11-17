@@ -1,5 +1,9 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { animate } from 'motion'
+import type { AnimationPlaybackControls } from 'motion'
+import { frameBodyPart } from './framing'
+import type { BodyPart, Side } from '.'
 
 const FOV = 35
 /** Pan keeps the orbit target within the body's bounding box grown by this much, in metres. */
@@ -10,6 +14,8 @@ const CLOSEST_SPAN = 0.1
 const POLE_GAP = THREE.MathUtils.degToRad(10)
 /** Vertices this close to the line of sight count as skin on it, in metres; wider than the subdivided edges. */
 const SIGHT_LINE_RADIUS = 0.01
+/** Seconds the camera takes to move to a picked Body part. */
+const FRAMING_DURATION = 0.35
 
 export async function createView(canvas: HTMLCanvasElement, background: string) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
@@ -34,6 +40,9 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   const controls = new OrbitControls(camera, canvas)
   controls.minPolarAngle = POLE_GAP
   controls.maxPolarAngle = Math.PI - POLE_GAP
+  let move: AnimationPlaybackControls | undefined
+  // Any touch, wheel or key on the canvas takes over from a move in progress.
+  controls.addEventListener('start', () => move?.stop())
   /** Camera distance, beyond the skin, that shows the closest span across the shorter canvas edge. */
   let closest = 0
 
@@ -104,18 +113,47 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
   })
   resizer.observe(canvas)
 
+  /** Places the camera at `position` looking at `target`, and orbits around `target`; the change listener draws. */
+  function look(target: THREE.Vector3, position: THREE.Vector3) {
+    controls.target.copy(target)
+    camera.position.copy(position)
+    controls.update()
+  }
+
   return {
-    /** Shows a body whole, from the front. The caller owns the geometry. */
+    /** Swaps the body without moving the camera; `frame` it next. The caller owns the geometry. */
     show(geometry: THREE.BufferGeometry) {
       mesh.geometry = geometry
-      const box = geometry.boundingBox!
-      panLimit.copy(box).expandByScalar(PAN_MARGIN)
-      box.getCenter(controls.target)
-      // The observer may not have reported the canvas size yet, and the framing needs its aspect.
+      panLimit.copy(geometry.boundingBox!).expandByScalar(PAN_MARGIN)
+      // The observer may not have reported the canvas size yet, and framing needs its aspect.
       resize()
-      camera.position.copy(controls.target).add(new THREE.Vector3(0, 0, controls.maxDistance))
-      controls.update()
       draw()
+    },
+    /** Frames a Body part of the body shown, by `joints` centres: a cut, or an eased move that orbits around the body. */
+    frame(bodyPart: BodyPart, side: Side, joints: ReadonlyMap<string, THREE.Vector3>, { cut }: { cut: boolean }) {
+      move?.stop()
+      const { target, position } = frameBodyPart(bodyPart, side, joints, camera)
+      if (cut) return look(target, position)
+
+      const fromTarget = controls.target.clone()
+      const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget))
+      const to = new THREE.Spherical().setFromVector3(position.clone().sub(target))
+      // The short way round.
+      to.theta = from.theta + THREE.MathUtils.euclideanModulo(to.theta - from.theta + Math.PI, 2 * Math.PI) - Math.PI
+      const between = new THREE.Spherical()
+      move = animate(0, 1, {
+        duration: FRAMING_DURATION,
+        ease: 'easeOut',
+        onUpdate(t) {
+          between.set(
+            THREE.MathUtils.lerp(from.radius, to.radius, t),
+            THREE.MathUtils.lerp(from.phi, to.phi, t),
+            THREE.MathUtils.lerp(from.theta, to.theta, t),
+          )
+          const at = fromTarget.clone().lerp(target, t)
+          look(at, at.clone().add(new THREE.Vector3().setFromSpherical(between)))
+        },
+      })
     },
     /** An sRGB hex. */
     setSkinTone(hex: string) {
@@ -123,6 +161,7 @@ export async function createView(canvas: HTMLCanvasElement, background: string) 
       draw()
     },
     dispose() {
+      move?.stop()
       resizer.disconnect()
       controls.dispose()
       skin.dispose()

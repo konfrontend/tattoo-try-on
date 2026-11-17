@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { dollSet } from '../doll-set'
+import { dollSet, paperDoll } from '../doll-set'
+import { BodyPartPicker } from './BodyPartPicker'
 import { BodyTypeSkinTone } from './BodyTypeSkinTone'
 import { Menu } from './Menu'
 import type { Accent } from './Menu'
@@ -10,12 +11,15 @@ import './look.css'
 /** Mid-range, so no tone is presented as the default person. */
 const START_SKIN_TONE = skinTone(0.5, 0.5)
 
+const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
+
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
   const [tone, setTone] = useState(START_SKIN_TONE)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
     skinTone: START_SKIN_TONE.hex,
+    bodyPart: START_BODY_PART,
     selectionColor: getComputedStyle(document.documentElement).getPropertyValue('--accent'),
     background: '#000',
   })
@@ -47,6 +51,7 @@ export function App() {
           )}
         </div>
         <Menu accent={accent} onAccent={setAccent} />
+        <BodyPartPicker paperDoll={paperDoll} bodyPart={snapshot.bodyPart} onBodyPart={(id, side) => tryOn?.setBodyPart(id, side)} />
         <BodyTypeSkinTone
           bodyTypes={dollSet.bodyTypes}
           bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
