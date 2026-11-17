@@ -21,6 +21,8 @@ const PAD = 4
 const INK = 26
 /** The selection outline's width, in CSS pixels, as wide as the interface's lines. */
 const OUTLINE_WIDTH = 2
+/** The selection outline's own layer, so a camera can leave it out. */
+export const OUTLINE_LAYER = 1
 
 /** A point on the skin as a body triangle and barycentric weights, the same skin on every Body type of a Doll set. */
 export interface Anchor {
@@ -114,6 +116,7 @@ export function createDecals(scene: THREE.Scene, selectionColor: string) {
   outlineMesh.frustumCulled = false
   outlineMesh.renderOrder = Number.MAX_SAFE_INTEGER
   outlineMesh.visible = false
+  outlineMesh.layers.set(OUTLINE_LAYER)
   scene.add(outlineMesh)
   let selected: Decal | undefined
 

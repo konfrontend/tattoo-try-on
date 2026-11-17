@@ -92,6 +92,8 @@ export interface TryOn {
   /** An sRGB hex. */
   setSelectionColor(hex: string): void
   setMode(mode: GestureMode): void
+  /** The view as a 4:5 portrait PNG on the plain background, without the selection outline; rejects until `ready`. */
+  print(): Promise<Blob>
   dispose(): void
 }
 
@@ -150,6 +152,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
       moveDecal: (id, anchor) => view!.moveDecal(id, anchor),
       transformDecal: (id, transform) => view!.transformDecal(id, transform),
       removeDecal: (id) => view!.removeDecal(id),
+      print: () => view!.print(),
     })
   }
 
@@ -197,6 +200,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     removeDecalsOf: core.removeDecalsOf,
     setSelectionColor: core.setSelectionColor,
     setMode: core.setMode,
+    print: core.print,
     dispose() {
       disposed = true
       core.dispose()

@@ -88,6 +88,8 @@ export interface Renderer<Anchor = unknown> {
   moveDecal(id: string, anchor: Anchor): void
   transformDecal(id: string, transform: Transform): void
   removeDecal(id: string): void
+  /** A PNG of the view. */
+  print(): Promise<Blob>
 }
 
 /**
@@ -234,6 +236,11 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     removeDecal,
     removeDecalsOf(designId: string) {
       for (const { id } of snapshot.decals.filter((decal) => decal.designId === designId)) removeDecal(id)
+    },
+    /** Not queued: until `ready` there is no view to Print. */
+    print() {
+      if (disposed || !renderer) return Promise.reject(new Error('The Try-on is not ready to Print.'))
+      return renderer.print()
     },
     /** A pointer goes down on the canvas; true when its touch belongs to a Decal, so the camera ignores it. */
     pointerDown(pointer: Pointer, hits: DecalHit[]) {

@@ -4,7 +4,8 @@ import { acceleratedRaycast } from 'three-mesh-bvh'
 import type { MeshBVH } from 'three-mesh-bvh'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
-import { createDecals, SKIN } from './decals'
+import { createDecals, OUTLINE_LAYER, SKIN } from './decals'
+import { print } from './print'
 import type { Anchor } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
@@ -60,6 +61,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(background)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20)
+  camera.layers.enable(OUTLINE_LAYER)
   scene.add(camera)
   scene.add(new THREE.HemisphereLight('#ffffff', '#8d7b6d', 1.6))
   // The key light rides with the camera, so whichever side is in view is lit.
@@ -440,6 +442,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
       decals.remove(id)
       draw()
     },
+    print: () => print(renderer, scene, camera),
     dispose() {
       move?.stop()
       for (const [type, listener] of Object.entries(listeners)) canvas.removeEventListener(type, listener as EventListener)

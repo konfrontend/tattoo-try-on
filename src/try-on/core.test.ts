@@ -45,9 +45,23 @@ function recordingRenderer() {
     moveDecal: (id, anchor) => calls.push(['moveDecal', id, anchor]),
     transformDecal: (id, transform) => calls.push(['transformDecal', id, transform]),
     removeDecal: (id) => calls.push(['removeDecal', id]),
+    print: async () => png,
   }
   return { renderer, calls }
 }
+
+const png = new Blob([], { type: 'image/png' })
+
+test('Print is refused until ready, then gives the PNG', async () => {
+  const core = createCore(start)
+  const { renderer } = recordingRenderer()
+
+  await expect(core.print()).rejects.toThrow()
+
+  core.ready(renderer)
+
+  expect(await core.print()).toBe(png)
+})
 
 test('queues commands before ready, then sends the last of each setting and every Decal in order', () => {
   const core = createCore(start)

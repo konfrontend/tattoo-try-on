@@ -18,7 +18,17 @@ function BarsGlyph() {
   )
 }
 
-export function Menu({ accent, onAccent }: { accent: Accent; onAccent: (accent: Accent) => void }) {
+export function Menu({
+  accent,
+  onAccent,
+  canPrint,
+  onPrint,
+}: {
+  accent: Accent
+  onAccent: (accent: Accent) => void
+  canPrint: boolean
+  onPrint: () => void
+}) {
   return (
     <BaseMenu.Root>
       <BaseMenu.Trigger
@@ -30,6 +40,13 @@ export function Menu({ accent, onAccent }: { accent: Accent; onAccent: (accent: 
       <BaseMenu.Portal>
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={8}>
           <BaseMenu.Popup className="min-w-40 border-line border-ink bg-ground shadow-raised outline-none">
+            <BaseMenu.Item
+              disabled={!canPrint}
+              onClick={onPrint}
+              className="flex min-h-target cursor-pointer items-center border-b-line border-ink px-gutter outline-none select-none data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:underline"
+            >
+              print
+            </BaseMenu.Item>
             <BaseMenu.RadioGroup value={accent} onValueChange={onAccent}>
               {ACCENTS.map(({ id, label, swatch }) => (
                 <BaseMenu.RadioItem

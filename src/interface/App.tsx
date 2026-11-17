@@ -7,6 +7,7 @@ import { DesignStrip } from './DesignStrip'
 import { GestureModeToggle } from './GestureModeToggle'
 import { Menu } from './Menu'
 import type { Accent } from './Menu'
+import { PrintSheet } from './PrintSheet'
 import { skinTone } from './skinTone'
 import { useTryOn } from './useTryOn'
 import './look.css'
@@ -26,6 +27,7 @@ function accentColor() {
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
   const [tone, setTone] = useState(START_SKIN_TONE)
+  const [print, setPrint] = useState<Promise<Blob> | null>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
     skinTone: START_SKIN_TONE.hex,
@@ -63,7 +65,7 @@ export function App() {
           )}
         </div>
         <GestureModeToggle mode={snapshot.mode} onMode={(mode) => tryOn?.setMode(mode)} />
-        <Menu accent={accent} onAccent={setAccent} />
+        <Menu accent={accent} onAccent={setAccent} canPrint={snapshot.status === 'ready'} onPrint={() => tryOn && setPrint(tryOn.print())} />
         {snapshot.selectedId && (
           <button
             className="fixed bottom-(--controls-top) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] h-target border-line border-ink bg-ground px-gutter shadow-raised pressable"
@@ -94,6 +96,7 @@ export function App() {
           onUpload={designs.upload}
           onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
         />
+        {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>
       {unsupported && (
         <div role="alert" className="fixed inset-inset grid place-items-center border-line border-ink p-edge text-center">
