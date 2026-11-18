@@ -3,3 +3,4 @@ dist
 .idea
 .vercel
 .claude/worktrees
+.DS_Store
