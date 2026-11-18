@@ -1,14 +1,15 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
-import { BodyPartPicker } from './BodyPartPicker'
-import { BodyTypeSkinTone } from './BodyTypeSkinTone'
+import { BodyPanel } from './BodyPanel'
 import { DesignStrip } from './DesignStrip'
 import { GestureModeToggle } from './GestureModeToggle'
-import { Menu } from './Menu'
-import type { Accent } from './Menu'
+import { PartPanel } from './PartPanel'
+import { AccentPicker, AccentSwatch } from './AccentPicker'
+import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
 import { skinTone } from './skinTone'
+import { ToolPopover } from './ToolPopover'
 import { useTryOn } from './useTryOn'
 import './look.css'
 
@@ -19,78 +20,134 @@ const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
 const designs = createDesigns()
 
-/** The Accent on <html>, as the hex look.css gives it. */
-function accentColor() {
-  return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+function Cursor({ className = '' }: { className?: string }) {
+  return <span className={`inline-block h-[1.1em] w-[1ch] animate-blink bg-accent ${className}`} />
 }
 
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
   const [tone, setTone] = useState(START_SKIN_TONE)
   const [print, setPrint] = useState<Promise<Blob> | null>(null)
+  const [partOpen, setPartOpen] = useState(false)
+  const selection = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
-    selectionColor: accentColor(),
     background: '#000',
+    // Written to the element, not to state: the box changes on every frame of a drag or an orbit.
+    onSelectionBox(box) {
+      const frame = selection.current
+      if (!frame) return
+      frame.hidden = box === null
+      if (box) Object.assign(frame.style, { translate: `${box.x}px ${box.y}px`, width: `${box.width}px`, height: `${box.height}px` })
+    },
   })
   const unsupported = snapshot.status === 'unsupported'
-  const strip = useSyncExternalStore(designs.subscribe, designs.getSnapshot)
+  const ready = snapshot.status === 'ready'
+  const shown = useSyncExternalStore(designs.subscribe, designs.getSnapshot)
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent
-    tryOn?.setSelectionColor(accentColor())
-  }, [accent, tryOn])
+  }, [accent])
+
+  const selectedId = snapshot.selectedId
+  useEffect(() => {
+    if (!selectedId) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return
+      if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+      event.preventDefault()
+      tryOn?.removeDecal(selectedId)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedId, tryOn])
+
+  const printButton = (
+    <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
+      print
+    </button>
+  )
 
   return (
     <>
-      <main className="fixed inset-0" hidden={unsupported}>
-        <div className="absolute inset-inset border-line border-ink">
+      <main
+        hidden={unsupported}
+        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
+      >
+        <div className="hidden grid-rows-[auto_minmax(0,1fr)] border-r-line border-ink wide:grid">
+          <div className="grid justify-items-start border-b-line border-ink p-edge">{printButton}</div>
+          <div className="grain" />
+        </div>
+        {/* Full-bleed until wide, then a framed window. */}
+        <div className="relative min-h-0 overflow-hidden border-ink bg-ink wide:m-edge wide:border-line">
           <canvas ref={ref} className="block size-full" />
+          {/* The box is the Decal's rectangle; the line is drawn outside it. */}
+          <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent" />
           {snapshot.status === 'loading' && (
-            <p className="pointer-events-none absolute inset-0 grid place-items-center">
+            <p className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
               <span>
-                LOADING<span className="ml-[0.2ch] inline-block h-[1.1em] w-[1ch] translate-y-[0.2em] animate-blink bg-ink" />
+                LOADING
+                <Cursor className="ml-[0.2ch] translate-y-[0.2em]" />
               </span>
             </p>
           )}
-          {snapshot.status === 'ready' && snapshot.nextBodyType && (
-            <span role="status" aria-label="loading" className="pointer-events-none absolute top-gutter left-gutter h-[1.1em] w-[1ch] animate-blink bg-ink" />
+          {ready && snapshot.nextBodyType && (
+            <span role="status" aria-label="loading" className="pointer-events-none absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge">
+              <Cursor />
+            </span>
           )}
           {snapshot.status === 'error' && (
-            <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center">
+            <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
               ERROR
             </p>
           )}
-        </div>
-        <GestureModeToggle mode={snapshot.mode} onMode={(mode) => tryOn?.setMode(mode)} />
-        <Menu accent={accent} onAccent={setAccent} canPrint={snapshot.status === 'ready'} onPrint={() => tryOn && setPrint(tryOn.print())} />
-        {snapshot.selectedId && (
-          <button
-            className="fixed bottom-(--controls-top) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] h-target border-line border-ink bg-ground px-gutter shadow-raised pressable"
-            onClick={() => tryOn?.removeDecal(snapshot.selectedId!)}
-          >
-            delete
-          </button>
-        )}
-        <div className="pointer-events-none fixed right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] bottom-(--controls-bottom) left-[calc(var(--spacing-edge)+env(safe-area-inset-left))] flex justify-between gap-gutter *:pointer-events-auto *:shrink-0 dock:justify-center">
-          <BodyPartPicker paperDoll={paperDoll} bodyPart={snapshot.bodyPart} onBodyPart={(id, side) => tryOn?.setBodyPart(id, side)} />
-          <BodyTypeSkinTone
-            bodyTypes={dollSet.bodyTypes}
-            bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
-            onBodyType={(id) => tryOn?.setBodyType(id)}
-            tone={tone}
-            onTone={(next) => {
-              setTone(next)
-              tryOn?.setSkinTone(next.hex)
-            }}
-          />
+          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-edge flex flex-col gap-gap">
+            <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
+            {snapshot.selectedId && (
+              <button aria-label="delete the selected design" className="sl-button px-0 font-sign text-sign" onClick={() => tryOn?.removeDecal(snapshot.selectedId!)}>
+                {'\u2715\uFE0E'}
+              </button>
+            )}
+          </div>
+          <div className="absolute bottom-edge left-edge">
+            <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="top" align="start" inverse>
+              <AccentPicker accent={accent} onAccent={setAccent} />
+            </ToolPopover>
+          </div>
+          <div className="absolute right-edge bottom-edge flex flex-col items-stretch gap-gap">
+            {/* When wide, print is in the left column. */}
+            <div className="grid wide:hidden">{printButton}</div>
+            <ToolPopover label="body" side="top">
+              <BodyPanel
+                bodyTypes={dollSet.bodyTypes}
+                bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+                onBodyType={(id) => tryOn?.setBodyType(id)}
+                tone={tone}
+                onTone={(next) => {
+                  setTone(next)
+                  tryOn?.setSkinTone(next.hex)
+                }}
+              />
+            </ToolPopover>
+            <ToolPopover label="part" side="top" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="h-72 w-72">
+              <PartPanel
+                paperDoll={paperDoll}
+                bodyPart={snapshot.bodyPart}
+                onBodyPart={(id) => {
+                  tryOn?.setBodyPart(id, snapshot.bodyPart.side)
+                  setPartOpen(false)
+                }}
+                // Keeps the popover open, to pick from the other drawing.
+                onSide={(side) => tryOn?.setBodyPart(snapshot.bodyPart.id, side)}
+              />
+            </ToolPopover>
+          </div>
         </div>
         <DesignStrip
-          designs={strip}
-          tone={tone.css}
-          disabled={snapshot.status !== 'ready'}
+          designs={shown}
+          disabled={!ready}
           full={snapshot.full}
           onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
           onUpload={designs.upload}

@@ -4,9 +4,9 @@ import { acceleratedRaycast } from 'three-mesh-bvh'
 import type { MeshBVH } from 'three-mesh-bvh'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
-import { createDecals, OUTLINE_LAYER, SKIN } from './decals'
+import { createDecals, SKIN } from './decals'
 import { print } from './print'
-import type { Anchor } from './decals'
+import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
 import type { DecalHit, Point, Pointer, Transform } from './core'
@@ -47,12 +47,12 @@ export interface Input {
 
 export interface ViewOptions {
   background: string
-  /** An sRGB hex. */
-  selectionColor: string
+  /** The selected Decal's box on the canvas after each draw; null with none selected. */
+  onSelectionBox?: (box: Box | null) => void
   input: Input
 }
 
-export async function createView(canvas: HTMLCanvasElement, { background, selectionColor, input }: ViewOptions) {
+export async function createView(canvas: HTMLCanvasElement, { background, onSelectionBox, input }: ViewOptions) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -61,7 +61,6 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(background)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20)
-  camera.layers.enable(OUTLINE_LAYER)
   scene.add(camera)
   scene.add(new THREE.HemisphereLight('#ffffff', '#8d7b6d', 1.6))
   // The key light rides with the camera, so whichever side is in view is lit.
@@ -73,7 +72,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
   const mesh = new THREE.Mesh(undefined, skin)
   mesh.raycast = acceleratedRaycast
   scene.add(mesh)
-  const decals = createDecals(scene, selectionColor)
+  const decals = createDecals(scene)
 
   const raycaster = new THREE.Raycaster()
   raycaster.firstHitOnly = true
@@ -303,6 +302,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
 
   function draw() {
     renderer.render(scene, camera)
+    onSelectionBox?.(decals.selectionBox(toCanvas))
   }
 
   /** Zoom limits follow the canvas aspect: the shorter edge sets the closest view, the whole body the farthest. */
@@ -411,11 +411,6 @@ export async function createView(canvas: HTMLCanvasElement, { background, select
     },
     select(id: string | null) {
       decals.select(id)
-      draw()
-    },
-    /** An sRGB hex. */
-    setSelectionColor(hex: string) {
-      decals.setSelectionColor(hex)
       draw()
     },
     grab(id: string, at: Point) {

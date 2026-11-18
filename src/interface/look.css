@@ -1,37 +1,47 @@
 @import 'tailwindcss';
-@import '@fontsource/space-mono/400.css';
+@import '@fontsource/special-elite/400.css';
 
+/* Sleeve: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. Names and values as it gives them. */
 @theme {
   --color-*: initial;
-  --color-ground: #000;
-  --color-ink: #fff;
-  --color-teal-blue: #4a8a8c;
+  --color-ink: #000;
+  --color-white: #fff;
+  /* Each original mixed with white until black text on it reaches APCA Lc 75. */
+  --color-teal-blue: #b5cfd0;
   --color-yellow-iris: #eee78e;
-  --color-hot-pink: #e55982;
+  --color-hot-pink: #f4bacb;
 
   --radius-*: initial;
 
   --font-*: initial;
-  --font-mono: 'Space Mono', monospace;
-  --default-font-family: var(--font-mono);
-  /* Space Mono has no ♀ or ♂. */
+  --font-text: 'Special Elite', serif;
+  --default-font-family: var(--font-text);
+  /* Special Elite has no ♀, ♂, ✕ or ✥; glyphs are system font characters, an exception to Sleeve's one size. */
   --font-sign: system-ui, sans-serif;
   --text-*: initial;
-  --text-base: 14px;
+  --text-base: 16px;
   --text-base--line-height: 1.1;
   --text-sign: 24px;
   --text-sign--line-height: 1;
 
   --spacing-inset: 4px;
-  --spacing-gutter: 8px;
+  --spacing-gap: 12px;
   --spacing-edge: 16px;
+  --spacing-swatch: 28px;
   --spacing-target: 44px;
-  --spacing-tile: 56px;
-  --spacing-strip: 74px;
+  /* Sleeve's is 56px. */
+  --spacing-tile: 90px;
+  --spacing-spine: 112px;
+  /* Two tiles, the gap between them and an edge on each side. */
+  --spacing-column: 224px;
+
+  --shadow-*: initial;
+  --shadow-raised: var(--offset) var(--offset) 0 var(--color-ink);
+  --shadow-lifted: var(--lift) var(--lift) 0 var(--color-ink);
 
   --breakpoint-*: initial;
-  /* From here the Design strip and the controls row gather into a centred dock. */
-  --breakpoint-dock: 900px;
+  /* From here the spine shows and the Design strip moves to a column beside the canvas. */
+  --breakpoint-wide: 900px;
 
   --animate-blink: blink 1s steps(1) infinite;
   @keyframes blink {
@@ -43,25 +53,15 @@
 
 @theme inline {
   --color-accent: var(--accent);
-  --shadow-raised: var(--offset) var(--offset) 0 var(--accent);
 }
 
 /* The Accent is set on <html> so Base UI popups, portalled to <body>, follow it too. */
 :root {
   --accent: var(--color-teal-blue);
-  --offset: 4px;
   --line: 2px;
-}
-
-/* From the viewport bottom: the bottom of the controls row above the Design strip, and its top plus a gutter. */
-:root {
-  --controls-bottom: calc(var(--spacing-strip) + var(--spacing-gutter) + env(safe-area-inset-bottom));
-  --controls-top: calc(var(--controls-bottom) + var(--spacing-target) + var(--spacing-gutter));
-
-  /* The Design strip floats an edge up and gains a bottom line; the gap above it stays the phone's. */
-  @variant dock {
-    --controls-bottom: calc(var(--spacing-edge) + var(--spacing-strip) + var(--line) + var(--spacing-gutter) + env(safe-area-inset-bottom));
-  }
+  --offset: 4px;
+  --lift: 2px;
+  --opacity-disabled: 0.4;
 }
 :root[data-accent='yellow-iris'] {
   --accent: var(--color-yellow-iris);
@@ -86,22 +86,75 @@
   border-left-width: var(--line);
 }
 
-@utility pressable {
-  &:active:not(:disabled) {
+@utility border-r-line {
+  border-right-width: var(--line);
+}
+
+/* Sleeve's Button: Accent paper, ink border and label, raised; selected flips. */
+@utility sl-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--spacing-target);
+  min-height: var(--spacing-target);
+  padding: 0 var(--spacing-edge);
+  border: var(--line) solid var(--color-ink);
+  background: var(--accent);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-raised);
+  cursor: pointer;
+  &:is(:active, [data-popup-open]):not(:disabled) {
     translate: var(--offset) var(--offset);
+    box-shadow: none;
+  }
+  &:is([aria-pressed='true'], [data-checked]) {
+    background: var(--color-ink);
+    color: var(--accent);
+  }
+}
+
+/* Sleeve's Tile and Swatch: flat at rest, raised when selected, dropped flat while pressed. */
+@utility sl-tile {
+  flex: none;
+  width: var(--spacing-tile);
+  height: var(--spacing-tile);
+  padding: var(--spacing-inset);
+  border: var(--line) solid var(--color-ink);
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
+    box-shadow: var(--shadow-raised);
+  }
+  &:active:not(:disabled) {
+    translate: none;
     box-shadow: none;
   }
 }
 
-/* noise.png is black where the Accent is hidden: about 80% of its 128 px, so 20% of the Accent shows through in 2 px grains. */
-@utility noise {
-  background: url('./noise.png') 0 0 / 256px 256px, var(--accent);
+@utility sl-swatch {
+  width: var(--spacing-swatch);
+  height: var(--spacing-swatch);
+  padding: 0;
+  border: var(--line) solid var(--color-ink);
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
+    box-shadow: var(--shadow-raised);
+  }
+  &:active {
+    translate: none;
+    box-shadow: none;
+  }
+}
+
+/* Scanner drag: 256 px of 1-bit ink on transparent, at one image pixel per CSS pixel. Never under text. */
+@utility grain {
+  background: url('./scanner-drag.png') 0 0 / 256px 256px, var(--accent);
   image-rendering: pixelated;
 }
 
 @layer base {
   html {
-    background: var(--color-ground);
+    background: var(--accent);
     color: var(--color-ink);
     overscroll-behavior: none;
   }
@@ -117,5 +170,34 @@
   /* Base UI: a stacking context so portalled popups always sit above the page. */
   #root {
     isolation: isolate;
+  }
+
+  :is(button, a, [role='button'], [tabindex]):focus-visible {
+    outline: var(--line) solid var(--color-ink);
+    outline-offset: var(--line);
+  }
+
+  button:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+}
+
+/* The Accent picker's arrangement: white paper at rest, so a sample of the Accent shows on it; hover turns to the Accent. */
+.sl-button.sl-button-inverse:not([aria-pressed='true']) {
+  background: var(--color-white);
+}
+
+/* Hover never shows on what is selected, disabled or pressed; only where a pointer can hover. */
+@media (hover: hover) {
+  .sl-button:hover:not(:disabled, :active, [aria-pressed='true'], [data-checked], [data-popup-open]) {
+    background: var(--color-white);
+  }
+  .sl-button.sl-button-inverse:hover:not(:disabled, :active, [aria-pressed='true'], [data-popup-open]) {
+    background: var(--accent);
+  }
+  :is(.sl-tile, .sl-swatch):hover:not(:disabled, :active, [aria-pressed='true']) {
+    translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+    box-shadow: var(--shadow-lifted);
   }
 }

@@ -37,7 +37,6 @@ function recordingRenderer() {
   const renderer: Renderer = {
     setBodyType: (id) => calls.push(['setBodyType', id]),
     setSkinTone: (hex) => calls.push(['setSkinTone', hex]),
-    setSelectionColor: (hex) => calls.push(['setSelectionColor', hex]),
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
     addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
     select: (id) => calls.push(['select', id]),

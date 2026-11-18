@@ -4,18 +4,22 @@ import abstract from './available/abstract.png'
 import feet from './available/feet.png'
 import spirals from './available/spirals.png'
 
+/** Whether a Design's ink is nearer black or white, so its tile can lay the other under it. */
+export type Ink = 'black' | 'white'
+
 export interface DesignTile {
   id: string
   /** An image URL for the tile. */
   src: string
+  ink: Ink
 }
 
 /** Available Designs in the order the strip shows them. Placeholders until the 12 drawn Designs land (GEM-497). */
 const availableDesigns: DesignTile[] = [
-  { id: 'feet', src: feet },
-  { id: 'abstract', src: abstract },
-  { id: 'spirals', src: spirals },
-  { id: 'abstract-white', src: abstractWhite },
+  { id: 'feet', src: feet, ink: 'black' },
+  { id: 'abstract', src: abstract, ink: 'black' },
+  { id: 'spirals', src: spirals, ink: 'black' },
+  { id: 'abstract-white', src: abstractWhite, ink: 'white' },
 ]
 
 /** An upload decoded for placing. */
@@ -23,6 +27,7 @@ export interface Decoded {
   image: ImageBitmap
   /** An image URL for its tile. */
   src: string
+  ink: Ink
 }
 
 export interface DesignsOptions {
@@ -59,20 +64,33 @@ async function isPngOrWebp(file: Blob) {
   return SIGNATURES.some((parts) => parts.every(([offset, bytes]) => bytes.every((byte, i) => head[offset + i] === byte)))
 }
 
+/** Alpha-weighted mean lightness of the pixels, as sRGB luma; an image with no ink counts as black. */
+function inkOf({ data }: ImageData): Ink {
+  let luma = 0
+  let alpha = 0
+  for (let i = 0; i < data.length; i += 4) {
+    luma += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) * data[i + 3]
+    alpha += data[i + 3]
+  }
+  return luma > alpha * 127.5 ? 'white' : 'black'
+}
+
 /** The first frame of an animated WebP; the tile shows the same still. */
 async function decodeUpload(file: Blob): Promise<Decoded> {
   const full = await createImageBitmap(file)
   const scale = Math.min(1, LONG_EDGE / Math.max(full.width, full.height))
   const canvas = new OffscreenCanvas(Math.max(1, Math.round(full.width * scale)), Math.max(1, Math.round(full.height * scale)))
+  let ink: Ink
   try {
-    const context = canvas.getContext('2d')!
+    const context = canvas.getContext('2d', { willReadFrequently: true })!
     context.imageSmoothingQuality = 'high'
     context.drawImage(full, 0, 0, canvas.width, canvas.height)
+    ink = inkOf(context.getImageData(0, 0, canvas.width, canvas.height))
   } finally {
     full.close()
   }
   const tile = await canvas.convertToBlob()
-  return { image: canvas.transferToImageBitmap(), src: URL.createObjectURL(tile) }
+  return { image: canvas.transferToImageBitmap(), src: URL.createObjectURL(tile), ink }
 }
 
 async function fetchDesign(src: string) {
@@ -95,7 +113,7 @@ export function createDesigns({ available = availableDesigns, decode = decodeUpl
 
   function update() {
     snapshot = {
-      tiles: [...uploads.map(({ id, src }) => ({ id, src, upload: true })), ...available.map((tile) => ({ ...tile, upload: false }))],
+      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...available.map((tile) => ({ ...tile, upload: false }))],
       full: uploads.length + decoding >= MAX_UPLOADS,
     }
     listeners.forEach((listener) => listener())

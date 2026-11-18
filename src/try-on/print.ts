@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu'
-import { OUTLINE_LAYER } from './decals'
 
 /**
  * A fixed 4:5 portrait. One pass fits every device: WebGL2 guarantees textures 2048 across,
@@ -9,7 +8,7 @@ const WIDTH = 1638
 const HEIGHT = 2048
 
 /**
- * The scene as `camera` frames it vertically, widened or cropped to the portrait, without the selection outline; a PNG.
+ * The scene as `camera` frames it vertically, widened or cropped to the portrait; a PNG.
  * Rendered off-screen at the Print's own size, with the canvas's tone mapping and sRGB output.
  */
 export async function print(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
@@ -17,11 +16,9 @@ export async function print(renderer: THREE.WebGPURenderer, scene: THREE.Scene, 
   const target = new THREE.RenderTarget(WIDTH, HEIGHT, { depthBuffer: false })
   try {
     const aspect = camera.aspect
-    const outline = camera.layers.isEnabled(OUTLINE_LAYER)
     try {
       camera.aspect = WIDTH / HEIGHT
       camera.updateProjectionMatrix()
-      camera.layers.disable(OUTLINE_LAYER)
       // An output target, unlike `setRenderTarget`, gets the tone mapping and colour space conversion the canvas gets.
       renderer.setOutputRenderTarget(target)
       renderer.render(scene, camera)
@@ -29,7 +26,6 @@ export async function print(renderer: THREE.WebGPURenderer, scene: THREE.Scene, 
       renderer.setOutputRenderTarget(null)
       // three.js r187 leaves the output target as the render target after its output pass; the canvas's next draws would go into it.
       renderer.setRenderTarget(null)
-      if (outline) camera.layers.enable(OUTLINE_LAYER)
       camera.aspect = aspect
       camera.updateProjectionMatrix()
     }

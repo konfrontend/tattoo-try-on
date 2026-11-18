@@ -39,15 +39,7 @@ function share(file: File) {
   })
 }
 
-function CrossGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" shapeRendering="crispEdges" fill="currentColor" aria-hidden>
-      <path d="M2 2h2v2H2zM4 4h2v2H4zM6 6h4v4H6zM10 10h2v2h-2zM12 12h2v2h-2zM12 2h2v2h-2zM10 4h2v2h-2zM4 10h2v2H4zM2 12h2v2H2z" />
-    </svg>
-  )
-}
-
-const BUTTON = 'grid h-target flex-1 place-items-center border-line border-ink bg-ground shadow-raised pressable'
+const BUTTON = 'sl-button flex-1'
 
 /** Full screen over the Try-on: the Print once it is encoded, to save or share; closing it goes back to editing. */
 export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: () => void }) {
@@ -58,13 +50,13 @@ export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: 
   return (
     <Dialog.Root open onOpenChange={(open) => open || onClose()}>
       <Dialog.Portal>
-        <Dialog.Popup className="fixed inset-0 flex flex-col gap-gutter bg-ground pt-[calc(var(--spacing-edge)+var(--spacing-target)+var(--spacing-gutter)+env(safe-area-inset-top))] pr-[calc(var(--spacing-edge)+env(safe-area-inset-right))] pb-[calc(var(--spacing-edge)+env(safe-area-inset-bottom))] pl-[calc(var(--spacing-edge)+env(safe-area-inset-left))] outline-none">
+        <Dialog.Popup className="fixed inset-0 flex flex-col gap-edge bg-accent pt-[calc(var(--spacing-edge)+var(--spacing-target)+var(--spacing-edge)+env(safe-area-inset-top))] pr-[calc(var(--spacing-edge)+env(safe-area-inset-right))] pb-[calc(var(--spacing-edge)+env(safe-area-inset-bottom))] pl-[calc(var(--spacing-edge)+env(safe-area-inset-left))] outline-none">
           <Dialog.Title className="sr-only">print</Dialog.Title>
           <Dialog.Close
             aria-label="close"
-            className="fixed top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] grid size-target place-items-center border-line border-ink bg-ground shadow-raised pressable"
+            className="fixed top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] sl-button px-0 font-sign text-sign"
           >
-            <CrossGlyph />
+            {'\u2715\uFE0E'}
           </Dialog.Close>
           <div className="flex min-h-0 flex-1 items-center justify-center">
             {encoding === 'loading' && (
@@ -73,16 +65,16 @@ export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: 
               </p>
             )}
             {encoding === 'error' && <p role="alert">ERROR</p>}
-            {ready && <img src={encoding.url} alt="your print" className="max-h-full max-w-full border-line border-ink" />}
+            {ready && <img src={encoding.url} alt="your print" className="max-h-full max-w-full border-line border-ink bg-ink" />}
           </div>
           {ready && (
-            <div className="mx-auto flex w-full max-w-80 gap-gutter">
+            <div className="mx-auto flex w-full max-w-80 gap-gap">
               <a href={encoding.url} download={FILE_NAME} className={BUTTON}>
-                SAVE
+                save
               </a>
               {shareable && (
                 <button className={BUTTON} onClick={() => share(encoding.file)}>
-                  SHARE
+                  share
                 </button>
               )}
             </div>

@@ -4,7 +4,7 @@ import jpg from './fixtures/design.jpg?inline'
 import png from './fixtures/design.png?inline'
 import webp from './fixtures/design.webp?inline'
 
-const available = [{ id: 'feet', src: 'feet.png' }]
+const available = [{ id: 'feet', src: 'feet.png', ink: 'black' as const }]
 
 const fixtures: Record<string, string> = { 'design.png': png, 'design.webp': webp, 'design.jpg': jpg }
 
@@ -14,7 +14,7 @@ async function fixture(name: string, type: string) {
 }
 
 function decodeTo(src: string) {
-  return async () => ({ image: { close() {} } as ImageBitmap, src })
+  return async () => ({ image: { close() {} } as ImageBitmap, src, ink: 'black' as const })
 }
 
 test.each([

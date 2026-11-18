@@ -1,9 +1,8 @@
 import * as THREE from 'three/webgpu'
-import { abs, float, fwidth, max, smoothstep, uniform, uv } from 'three/tsl'
 import { wrap } from './wrap'
 import type { Wrap } from './wrap'
 import type { Body } from './body'
-import type { Transform } from './core'
+import type { Point, Transform } from './core'
 import type { Design } from '.'
 
 /** The skin's material values; Decals share them so the ink is lit as if it were in the skin. */
@@ -19,10 +18,6 @@ const TEXTURE_SIZE = 1024
 const PAD = 4
 /** Alpha, of 255, above which a pixel counts as ink. */
 const INK = 26
-/** The selection outline's width, in CSS pixels, as wide as the interface's lines. */
-const OUTLINE_WIDTH = 2
-/** The selection outline's own layer, so a camera can leave it out. */
-export const OUTLINE_LAYER = 1
 
 /** A point on the skin as a body triangle and barycentric weights, the same skin on every Body type of a Doll set. */
 export interface Anchor {
@@ -83,41 +78,42 @@ function inkNear({ inner, alpha }: Decal, u: number, v: number, slack: [number, 
   return false
 }
 
-/** A band just outside the Design's rectangle, in the selection colour. */
-function outlineMaterial(color: string) {
-  const colorNode = uniform(new THREE.Color(color))
-  const inner = uniform(new THREE.Vector2(1, 1))
-  // Device pixels outside the rectangle, by the larger of the two axes.
-  const outside = abs(uv().sub(0.5)).sub(inner.mul(0.5)).div(fwidth(uv()))
-  const distance = max(outside.x, outside.y)
-  const width = float(OUTLINE_WIDTH * Math.min(devicePixelRatio, 2))
-  const material = new THREE.MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
-  })
-  material.toneMapped = false
-  material.colorNode = colorNode
-  material.opacityNode = smoothstep(-0.5, 0.5, distance).mul(smoothstep(width.sub(0.5), width.add(0.5), distance).oneMinus())
-  return { material, color: colorNode, inner }
+/** A rectangle on the canvas, in CSS pixels from its top left. */
+export interface Box extends Point {
+  width: number
+  height: number
+}
+
+const span: [number, number] = [0, 1]
+
+/** Liang-Barsky: the part of the segment from (u, v) by (du, dv) inside the unit square, as `span` along it; false when none is. */
+function clip(u: number, v: number, du: number, dv: number) {
+  let from = 0
+  let to = 1
+  for (let side = 0; side < 4; side++) {
+    const p = side === 0 ? -du : side === 1 ? du : side === 2 ? -dv : dv
+    const q = side === 0 ? u : side === 1 ? 1 - u : side === 2 ? v : 1 - v
+    if (p === 0) {
+      if (q < 0) return false
+      continue
+    }
+    const t = q / p
+    if (p < 0) from = Math.max(from, t)
+    else to = Math.min(to, t)
+    if (from > to) return false
+  }
+  span[0] = from
+  span[1] = to
+  return true
 }
 
 /** Each Decal is its own overlay mesh on the body's vertices, alpha-blended over the skin in placement order. */
-export function createDecals(scene: THREE.Scene, selectionColor: string) {
+export function createDecals(scene: THREE.Scene) {
   /** In placement order. */
   const decals = new Map<string, Decal>()
   let body: Body | undefined
   let placed = 0
 
-  const outline = outlineMaterial(selectionColor)
-  const outlineMesh = new THREE.Mesh(undefined, outline.material)
-  outlineMesh.frustumCulled = false
-  outlineMesh.renderOrder = Number.MAX_SAFE_INTEGER
-  outlineMesh.visible = false
-  outlineMesh.layers.set(OUTLINE_LAYER)
-  scene.add(outlineMesh)
   let selected: Decal | undefined
 
   function point({ triangle, weights }: Anchor) {
@@ -200,7 +196,6 @@ export function createDecals(scene: THREE.Scene, selectionColor: string) {
         decal.wrap = null
         lay(decal)
       }
-      if (selected) outlineMesh.geometry = selected.mesh.geometry
     },
     add(id: string, design: Design, anchor: Anchor, up: THREE.Vector3) {
       const { texture, inner, alpha } = designTexture(design.image)
@@ -256,14 +251,44 @@ export function createDecals(scene: THREE.Scene, selectionColor: string) {
     },
     select(id: string | null) {
       selected = id === null ? undefined : decals.get(id)
-      outlineMesh.visible = selected !== undefined
-      if (!selected) return
-      outlineMesh.geometry = selected.mesh.geometry
-      outline.inner.value.set(...selected.inner)
     },
-    /** An sRGB hex. */
-    setSelectionColor(hex: string) {
-      outline.color.value.set(hex)
+    /**
+     * The box round the selected Decal's rectangle as `project` puts it on the canvas, hidden skin included; null with none selected.
+     * Wrapped edges are clipped to the rectangle, as its corners fall between vertices.
+     */
+    selectionBox(project: (point: THREE.Vector3) => Point): Box | null {
+      if (!selected) return null
+      const overlay = selected.mesh.geometry
+      const position = overlay.getAttribute('position')
+      const uv = overlay.getAttribute('uv').array
+      const index = overlay.index!.array
+      const [innerU, innerV] = selected.inner
+      const start = new THREE.Vector3()
+      const end = new THREE.Vector3()
+      const between = new THREE.Vector3()
+      let left = Infinity
+      let top = Infinity
+      let right = -Infinity
+      let bottom = -Infinity
+      for (let i = 0; i < overlay.drawRange.count; i += 3) {
+        for (let k = 0; k < 3; k++) {
+          const a = index[i + k]
+          const b = index[i + ((k + 1) % 3)]
+          const u = 0.5 + (uv[a * 2] - 0.5) / innerU
+          const v = 0.5 + (uv[a * 2 + 1] - 0.5) / innerV
+          if (!clip(u, v, 0.5 + (uv[b * 2] - 0.5) / innerU - u, 0.5 + (uv[b * 2 + 1] - 0.5) / innerV - v)) continue
+          start.fromBufferAttribute(position, a)
+          end.fromBufferAttribute(position, b)
+          for (const t of span) {
+            const { x, y } = project(between.lerpVectors(start, end, t))
+            left = Math.min(left, x)
+            top = Math.min(top, y)
+            right = Math.max(right, x)
+            bottom = Math.max(bottom, y)
+          }
+        }
+      }
+      return left > right ? null : { x: left, y: top, width: right - left, height: bottom - top }
     },
     /** The Decal's point on the skin. */
     point(id: string) {
@@ -296,7 +321,6 @@ export function createDecals(scene: THREE.Scene, selectionColor: string) {
     },
     dispose() {
       for (const id of [...decals.keys()]) this.remove(id)
-      outline.material.dispose()
     },
   }
 }

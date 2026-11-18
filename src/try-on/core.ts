@@ -73,12 +73,10 @@ export interface Renderer<Anchor = unknown> {
   /** Starts loading the Body type; the handle reports back with `showBodyType` or `dropBodyType`. */
   setBodyType(id: string): void
   setSkinTone(hex: string): void
-  /** An sRGB hex, for the selected Decal's outline. */
-  setSelectionColor(hex: string): void
   setBodyPart(bodyPart: TryOnSnapshot['bodyPart']): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
-  /** Outlines the Decal, or none. */
+  /** The Decal whose box is reported, or none. */
   select(id: string | null): void
   /**
    * The Decal's point keeps its screen offset from `at`; pointer moves then carry the skin under `at` plus that offset,
@@ -209,10 +207,6 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       if (disposed) return
       update({ skinTone: hex })
       send('skinTone', (to) => to.setSkinTone(hex))
-    },
-    setSelectionColor(hex: string) {
-      if (disposed) return
-      send('selectionColor', (to) => to.setSelectionColor(hex))
     },
     setMode(mode: GestureMode) {
       if (disposed) return

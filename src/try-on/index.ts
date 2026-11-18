@@ -1,6 +1,6 @@
 import type { Body } from './body'
 import { createCore } from './core'
-import type { Anchor } from './decals'
+import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
 export interface BodyType {
@@ -35,14 +35,19 @@ export interface DollSet {
   bodyParts: BodyPart[]
 }
 
+export type { Box } from './decals'
+
 export interface TryOnOptions {
   dollSet: DollSet
   /** An sRGB hex. */
   skinTone: string
   /** The first view. */
   bodyPart: TryOnSnapshot['bodyPart']
-  /** An sRGB hex, for the selected Decal's outline. */
-  selectionColor: string
+  /**
+   * The box round the selected Decal on the canvas, in CSS pixels from its top left, after each draw; null with none selected.
+   * Apart from the snapshot, so a drag never notifies its subscribers.
+   */
+  onSelectionBox?: (box: Box | null) => void
   background: string
 }
 
@@ -89,10 +94,8 @@ export interface TryOn {
   addDecal(design: Design): string | null
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
-  /** An sRGB hex. */
-  setSelectionColor(hex: string): void
   setMode(mode: GestureMode): void
-  /** The view as a 4:5 portrait PNG on the plain background, without the selection outline; rejects until `ready`. */
+  /** The view as a 4:5 portrait PNG on the plain background; rejects until `ready`. */
   print(): Promise<Blob>
   dispose(): void
 }
@@ -105,7 +108,7 @@ async function canRender(canvas: HTMLCanvasElement) {
   return gl !== null
 }
 
-export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, bodyPart, selectionColor, background }: TryOnOptions): TryOn {
+export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, bodyPart, onSelectionBox, background }: TryOnOptions): TryOn {
   const core = createCore<Anchor>({ bodyType: dollSet.bodyTypes[0].id, skinTone, bodyPart })
   let disposed = false
   let view: View | undefined
@@ -133,7 +136,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
       return body
     }
     const bodyLoading = loadBodyType(core.getSnapshot().bodyType)
-    const created = await createView(canvas, { background, selectionColor, input: core })
+    const created = await createView(canvas, { background, onSelectionBox, input: core })
     if (disposed) return created.dispose()
     view = created
     const loaded = await bodyLoading
@@ -144,7 +147,6 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     core.ready({
       setBodyType: swapBody,
       setSkinTone: (hex) => view!.setSkinTone(hex),
-      setSelectionColor: (hex) => view!.setSelectionColor(hex),
       setBodyPart: () => frame({ cut: false }),
       addDecal: (id, design) => view!.addDecal(id, design),
       select: (id) => view!.select(id),
@@ -198,7 +200,6 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     addDecal: core.addDecal,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
-    setSelectionColor: core.setSelectionColor,
     setMode: core.setMode,
     print: core.print,
     dispose() {
