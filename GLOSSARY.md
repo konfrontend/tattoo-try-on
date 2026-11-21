@@ -17,7 +17,7 @@ The built-in set of Designs that ships with the Try-on. A customer's uploads are
 _Avoid_: Catalogue, gallery, library
 
 **Doll**:
-A generic 3D model of a body that the customer places Designs on. It is never the customer's own body.
+A generic 3D model of an adult body that the customer places Designs on. It is never the customer's own body.
 _Avoid_: Avatar, mannequin, model
 
 **Doll set**:
