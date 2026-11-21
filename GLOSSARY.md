@@ -40,6 +40,10 @@ _Avoid_: Zone, area, placement
 One placed instance of a Design on the Doll, with its own position, scale and rotation. A Doll can carry many, and they may overlap.
 _Avoid_: Sticker, projection, overlay
 
+**Selected Decal**:
+The one Decal, if any, that the customer last picked or handled. Changes made away from the Decal itself, such as deleting it, act on it.
+_Avoid_: Active design, current decal, focused decal
+
 **Wrap**:
 How a Decal follows the skin: laid out along the surface like a stencil pressed onto the body.
 _Avoid_: Texture, unwrap

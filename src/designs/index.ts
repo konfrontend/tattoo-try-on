@@ -1,4 +1,4 @@
-import type { Design, TryOn, TryOnSnapshot } from '../try-on'
+import type { Decal, Design, TryOn } from '../try-on'
 import abstractWhite from './available/abstract-white.png'
 import abstract from './available/abstract.png'
 import feet from './available/feet.png'
@@ -147,7 +147,7 @@ export function createDesigns({ available = availableDesigns, decode = decodeUpl
     /** Removes an upload; when it has Decals, only once `confirm` resolves true, and its Decals with it. */
     async remove(
       id: string,
-      tryOn: Pick<TryOn, 'removeDecalsOf'> & { getSnapshot(): Pick<TryOnSnapshot, 'decals'> },
+      tryOn: Pick<TryOn, 'removeDecalsOf'> & { getSnapshot(): { decals: Pick<Decal, 'designId'>[] } },
       confirm: () => Promise<boolean>,
     ) {
       if (tryOn.getSnapshot().decals.some(({ designId }) => designId === id)) {

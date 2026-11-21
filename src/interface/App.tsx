@@ -10,6 +10,7 @@ import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
 import { skinTone } from './skinTone'
 import { ToolPopover } from './ToolPopover'
+import { TransformPanel } from './TransformPanel'
 import { useTryOn } from './useTryOn'
 import './look.css'
 
@@ -52,6 +53,7 @@ export function App() {
   }, [accent])
 
   const selectedId = snapshot.selectedId
+  const selected = snapshot.decals.find((decal) => decal.id === selectedId)
   useEffect(() => {
     if (!selectedId) return
     const onKey = (event: KeyboardEvent) => {
@@ -85,18 +87,14 @@ export function App() {
           <canvas ref={ref} className="block size-full" />
           {/* The box is the Decal's rectangle; the line is drawn outside it. */}
           <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent" />
-          {snapshot.status === 'loading' && (
-            <p className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
+          {/* A Body type swap shows it too; the body on screen stays under it until the next one has loaded. */}
+          {(snapshot.status === 'loading' || snapshot.nextBodyType) && (
+            <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
               <span>
                 LOADING
                 <Cursor className="ml-[0.2ch] translate-y-[0.2em]" />
               </span>
             </p>
-          )}
-          {ready && snapshot.nextBodyType && (
-            <span role="status" aria-label="loading" className="pointer-events-none absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge">
-              <Cursor />
-            </span>
           )}
           {snapshot.status === 'error' && (
             <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
@@ -111,11 +109,17 @@ export function App() {
               </button>
             )}
           </div>
-          <div className="absolute bottom-edge left-edge">
-            <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="top" align="start" inverse>
+          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge">
+            <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="bottom" align="start" inverse>
               <AccentPicker accent={accent} onAccent={setAccent} />
             </ToolPopover>
           </div>
+          {/* Touch scales and turns a Decal with two fingers; a mouse or trackpad gets the sliders. */}
+          {selected && (
+            <div className="absolute bottom-edge left-edge hidden pointer-fine:block">
+              <TransformPanel transform={selected.transform} onTransform={(transform) => tryOn?.transformDecal(selected.id, transform)} />
+            </div>
+          )}
           <div className="absolute right-edge bottom-edge flex flex-col items-stretch gap-gap">
             {/* When wide, print is in the left column. */}
             <div className="grid wide:hidden">{printButton}</div>

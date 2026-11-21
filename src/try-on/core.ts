@@ -8,12 +8,14 @@ const TAP_DISTANCE = 8
 /** A press held longer than this, in milliseconds, is not a tap. */
 const TAP_TIME = 350
 /** Of the Decal's size when it was placed. */
-const MIN_SCALE = 0.25
-const MAX_SCALE = 5
+export const MIN_SCALE = 0.25
+export const MAX_SCALE = 5
 /** Scale per wheel pixel, as an exponent. */
 const WHEEL_SCALE = 0.002
 /** Radians per wheel pixel. */
 const WHEEL_TURN = 0.004
+/** A trackpad pinch reports about a tenth of the wheel's pixels for the same felt distance, as OrbitControls also assumes. */
+const PINCH_SCALE = WHEEL_SCALE * 10
 
 /** Radians are counter-clockwise as seen from outside the skin. */
 export interface Transform {
@@ -64,6 +66,12 @@ function clampScale(scale: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
 }
 
+/** Within a half turn either way; both ends stay as they are, so a control set to one end keeps it. */
+function wrapAngle(angle: number) {
+  if (Math.abs(angle) <= Math.PI) return angle
+  return angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI))
+}
+
 function span(p: Point, q: Point) {
   return { distance: Math.hypot(q.x - p.x, q.y - p.y), angle: Math.atan2(q.y - p.y, q.x - p.x) }
 }
@@ -102,9 +110,10 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
   /** Keyed by setting, or by Decal id; a later setting moves to the end and replaces the earlier one. */
   const queue = new Map<string, (to: Renderer<Anchor>) => void>()
   let nextId = 1
-  const transforms = new Map<string, Transform>()
   /** From the first pointer down on the canvas until the last one is up. */
   let touch: Touch | null = null
+  /** A Safari trackpad pinch, which reports its own scale and turn, and the Decal it carries as it was when the pinch began. */
+  let gesture: { owner: string; from: Transform } | null = null
 
   function update(next: Partial<TryOnSnapshot>) {
     if (disposed) return
@@ -118,13 +127,26 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     renderer!.select(id)
   }
 
-  function transformTo(id: string, transform: Transform) {
-    transforms.set(id, transform)
-    renderer!.transformDecal(id, transform)
+  function transformTo(id: string, { scale, angle }: Transform) {
+    const transform = { scale: clampScale(scale), angle: wrapAngle(angle) }
+    update({ decals: snapshot.decals.map((decal) => (decal.id === id ? { ...decal, transform } : decal)) })
+    send(`transform ${id}`, (to) => to.transformDecal(id, transform))
   }
 
   function placement(id: string) {
     return snapshot.decals.findIndex((decal) => decal.id === id)
+  }
+
+  function transformOf(id: string) {
+    return snapshot.decals[placement(id)].transform
+  }
+
+  /** The Decal the wheel or a trackpad pinch acts on, selected; null for the camera. */
+  function claimFor(hits: DecalHit[]) {
+    const id = ownerOf(hits)
+    if (disposed || !renderer || !id) return null
+    select(id)
+    return id
   }
 
   /** The Decal a touch or the wheel acts on, or null for the camera. */
@@ -157,7 +179,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     const [first, second] = of.pointers.values()
     if (second) {
       of.moved = true
-      of.pinch = { ids: [first.id, second.id], ...span(first, second), from: transforms.get(of.owner) ?? PLACED }
+      of.pinch = { ids: [first.id, second.id], ...span(first, second), from: transformOf(of.owner) }
     } else {
       of.pinch = null
       renderer!.grab(of.owner, { x: first.x, y: first.y })
@@ -178,10 +200,12 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       // The touch goes on without it: the camera still ignores its pointers, and a tap cannot pick it.
       touch.hits = touch.hits.filter((hit) => hit.id !== id)
     }
-    transforms.delete(id)
     update({ decals: snapshot.decals.filter((decal) => decal.id !== id), full: false })
     if (renderer) renderer.removeDecal(id)
-    else queue.delete(`decal ${id}`)
+    else {
+      queue.delete(`decal ${id}`)
+      queue.delete(`transform ${id}`)
+    }
   }
 
   function send(key: string, command: (to: Renderer<Anchor>) => void) {
@@ -222,12 +246,16 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     addDecal(design: Design) {
       if (disposed || snapshot.full) return null
       const id = String(nextId++)
-      const decals = [...snapshot.decals, { id, designId: design.id }]
+      const decals = [...snapshot.decals, { id, designId: design.id, transform: PLACED }]
       update({ decals, full: decals.length >= MAX_DECALS })
       send(`decal ${id}`, (to) => to.addDecal(id, design))
       return id
     },
     removeDecal,
+    transformDecal(id: string, transform: Transform) {
+      if (disposed || placement(id) < 0) return
+      transformTo(id, transform)
+    },
     removeDecalsOf(designId: string) {
       for (const { id } of snapshot.decals.filter((decal) => decal.designId === designId)) removeDecal(id)
     },
@@ -269,12 +297,11 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       const { pinch } = touch
       if (pinch?.ids.includes(pointer.id)) {
         const now = span(touch.pointers.get(pinch.ids[0])!, touch.pointers.get(pinch.ids[1])!)
-        const transform = {
-          scale: clampScale(pinch.from.scale * (now.distance / pinch.distance)),
+        transformTo(touch.owner, {
+          scale: pinch.from.scale * (now.distance / pinch.distance),
           // Screen angles grow clockwise, as y points down.
           angle: pinch.from.angle - (now.angle - pinch.angle),
-        }
-        transformTo(touch.owner, transform)
+        })
         return true
       }
       if (touch.moved && touch.pointers.size === 1 && skin) renderer!.moveDecal(touch.owner, skin)
@@ -283,14 +310,33 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
     pointerUp: (pointer: Pointer) => lift(pointer, true),
     /** The browser took the pointer away; it ends the touch like a lift that is never a tap. */
     pointerCancel: (pointer: Pointer) => lift(pointer, false),
-    /** True when the wheel acts on a Decal, so the camera ignores it. `delta` is in pixels; scrolling down is positive and shrinks. */
-    wheel({ delta, shift }: { delta: number; shift: boolean }, hits: DecalHit[]) {
-      const id = ownerOf(hits)
-      if (disposed || !renderer || !id) return false
-      select(id)
-      const { scale, angle } = transforms.get(id) ?? PLACED
-      transformTo(id, shift ? { scale, angle: angle - delta * WHEEL_TURN } : { scale: clampScale(scale * Math.exp(-delta * WHEEL_SCALE)), angle })
+    /**
+     * True when the wheel acts on a Decal, so the camera ignores it. `delta` is in pixels; scrolling down is positive and shrinks.
+     * `pinch` is a trackpad pinch, which browsers other than Safari send as the wheel; Safari sends `gesture` events.
+     */
+    wheel({ delta, shift, pinch }: { delta: number; shift: boolean; pinch: boolean }, hits: DecalHit[]) {
+      const id = claimFor(hits)
+      if (!id) return false
+      const { scale, angle } = transformOf(id)
+      if (pinch) transformTo(id, { scale: scale * Math.exp(-delta * PINCH_SCALE), angle })
+      else transformTo(id, shift ? { scale, angle: angle - delta * WHEEL_TURN } : { scale: scale * Math.exp(-delta * WHEEL_SCALE), angle })
       return true
+    },
+    /** A Safari trackpad pinch begins; true when it acts on a Decal, so the camera ignores it. */
+    gestureStart(hits: DecalHit[]) {
+      const id = claimFor(hits)
+      gesture = id ? { owner: id, from: transformOf(id) } : null
+      return gesture !== null
+    },
+    /** `scale` is the ratio to the start; `rotation` is radians clockwise on screen since the start. */
+    gestureChange({ scale, rotation }: { scale: number; rotation: number }) {
+      if (!gesture) return false
+      const { owner, from } = gesture
+      if (placement(owner) >= 0) transformTo(owner, { scale: from.scale * scale, angle: from.angle - rotation })
+      return true
+    },
+    gestureEnd() {
+      gesture = null
     },
     /** The renderer shows the first body; queued commands go to it in the order they were sent. */
     ready(ready: Renderer<Anchor>) {

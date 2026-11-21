@@ -42,7 +42,18 @@ export interface Input {
   pointerMove(pointer: Pointer, skin: Anchor | null): boolean
   pointerUp(pointer: Pointer): boolean
   pointerCancel(pointer: Pointer): boolean
-  wheel(wheel: { delta: number; shift: boolean }, hits: DecalHit[]): boolean
+  wheel(wheel: { delta: number; shift: boolean; pinch: boolean }, hits: DecalHit[]): boolean
+  gestureStart(hits: DecalHit[]): boolean
+  gestureChange(gesture: { scale: number; rotation: number }): boolean
+  gestureEnd(): void
+}
+
+/** WebKit's trackpad pinch, which only Safari sends; `rotation` is degrees clockwise since the start. */
+interface GestureEvent extends UIEvent {
+  clientX: number
+  clientY: number
+  scale: number
+  rotation: number
 }
 
 export interface ViewOptions {
@@ -184,7 +195,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
     return { x: ((x + 1) / 2) * canvas.clientWidth, y: ((1 - y) / 2) * canvas.clientHeight }
   }
 
-  function onCanvas(event: MouseEvent): Point {
+  function onCanvas(event: { clientX: number; clientY: number }): Point {
     const rect = canvas.getBoundingClientRect()
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
@@ -199,6 +210,10 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
    */
   let grabbed: { id: string; offset: Point; onSkin: Point | null; start: { point: THREE.Vector3; at: Point } } | null = null
   const down = new Set<number>()
+  /** A Safari trackpad pinch: whether a Decal owns it, and its last scale, which the camera zooms by when none does. */
+  let gesture: { owned: boolean; scale: number } | null = null
+  /** A ctrl wheel is a trackpad pinch unless the key is really held, as OrbitControls also tells them apart. */
+  let ctrlHeld = false
 
   /** Keeps the event from OrbitControls, whose listeners on the canvas come after these. */
   function claim(event: Event) {
@@ -208,7 +223,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
     event.preventDefault()
   }
 
-  const listeners: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } = {
+  const listeners: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } & { [K in `gesture${'start' | 'change' | 'end'}`]: (event: GestureEvent) => void } = {
     pointerdown(event) {
       // Other mouse buttons pan the camera.
       if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -239,10 +254,37 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
       if (lift(event) && input.pointerCancel(toPointer(event))) claim(event)
     },
     wheel(event) {
+      // During a Safari pinch the gesture events carry it; any ctrl wheel it also sends would count it twice.
+      if (gesture && event.ctrlKey) return claim(event)
       // Shift turns the wheel sideways in some browsers.
       const delta = (event.deltaY || event.deltaX) * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1)
-      if (input.wheel({ delta, shift: event.shiftKey }, decalsAt(onCanvas(event), 0))) claim(event)
+      // Browsers other than Safari send a trackpad pinch as the wheel with ctrl held.
+      if (input.wheel({ delta, shift: event.shiftKey, pinch: event.ctrlKey && !ctrlHeld }, decalsAt(onCanvas(event), 0))) claim(event)
     },
+    // iOS Safari sends these for a two-finger touch too, which the pointers already carry; on a trackpad no pointer is down.
+    // Claimed otherwise: left alone, Safari zooms the page.
+    gesturestart(event: GestureEvent) {
+      if (down.size) return
+      claim(event)
+      gesture = { owned: input.gestureStart(decalsAt(onCanvas(event), 0)), scale: 1 }
+    },
+    gesturechange(event: GestureEvent) {
+      if (down.size || !gesture) return
+      claim(event)
+      if (gesture.owned) input.gestureChange({ scale: event.scale, rotation: THREE.MathUtils.degToRad(event.rotation) })
+      else controls.dollyIn(gesture.scale / event.scale)
+      gesture.scale = event.scale
+    },
+    gestureend(event: GestureEvent) {
+      if (!gesture) return
+      claim(event)
+      if (gesture.owned) input.gestureEnd()
+      gesture = null
+    },
+  }
+
+  function onKey(event: KeyboardEvent) {
+    ctrlHeld = event.ctrlKey
   }
 
   function lift(event: PointerEvent) {
@@ -253,6 +295,8 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
 
   // Registered before OrbitControls, so a Decal's gesture can keep its pointers from the camera.
   for (const [type, listener] of Object.entries(listeners)) canvas.addEventListener(type, listener as EventListener, { passive: false })
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('keyup', onKey)
 
   const controls = new OrbitControls(camera, canvas)
   controls.minPolarAngle = POLE_GAP
@@ -441,6 +485,8 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
     dispose() {
       move?.stop()
       for (const [type, listener] of Object.entries(listeners)) canvas.removeEventListener(type, listener as EventListener)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKey)
       resizer.disconnect()
       controls.dispose()
       decals.dispose()

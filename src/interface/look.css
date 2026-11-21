@@ -146,6 +146,32 @@
   }
 }
 
+/* Sleeve's Slider: a line of ink with a swatch-sized square on it; a press anywhere on the line moves the square there. */
+@utility sl-slider-control {
+  cursor: pointer;
+}
+
+/* Base UI places the thumb with `translate`, so the face inside it carries the press travel. */
+@utility sl-slider-thumb {
+  display: grid;
+  width: var(--spacing-swatch);
+  height: var(--spacing-swatch);
+  cursor: grab;
+  outline: none;
+  /* The hit area grows to a target; rows are a target tall, so neighbours meet without overlapping. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--spacing-swatch) - var(--spacing-target)) / 2);
+  }
+}
+
+@utility sl-slider-face {
+  border: var(--line) solid var(--color-ink);
+  background: var(--accent);
+  box-shadow: var(--shadow-raised);
+}
+
 /* Scanner drag: 256 px of 1-bit ink on transparent, at one image pixel per CSS pixel. Never under text. */
 @utility grain {
   background: url('./scanner-drag.png') 0 0 / 256px 256px, var(--accent);
@@ -188,6 +214,20 @@
   background: var(--color-white);
 }
 
+/* Sleeve's Slider, in states: pressed like a button; while dragging, the pointer has left the square, so the whole page shows it. */
+.sl-slider-thumb:is(:active, [data-dragging]) .sl-slider-face {
+  translate: var(--offset) var(--offset);
+  box-shadow: none;
+}
+.sl-slider-thumb:has(:focus-visible) .sl-slider-face {
+  outline: var(--line) solid var(--color-ink);
+  outline-offset: var(--line);
+}
+:root:has(.sl-slider-thumb[data-dragging]),
+:root:has(.sl-slider-thumb[data-dragging]) * {
+  cursor: grabbing;
+}
+
 /* Hover never shows on what is selected, disabled or pressed; only where a pointer can hover. */
 @media (hover: hover) {
   .sl-button:hover:not(:disabled, :active, [aria-pressed='true'], [data-checked], [data-popup-open]) {
@@ -195,6 +235,9 @@
   }
   .sl-button.sl-button-inverse:hover:not(:disabled, :active, [aria-pressed='true'], [data-popup-open]) {
     background: var(--accent);
+  }
+  .sl-slider-thumb:hover:not(:active, [data-dragging]) .sl-slider-face {
+    background: var(--color-white);
   }
   :is(.sl-tile, .sl-swatch):hover:not(:disabled, :active, [aria-pressed='true']) {
     translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));

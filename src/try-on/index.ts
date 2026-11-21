@@ -1,5 +1,6 @@
 import type { Body } from './body'
 import { createCore } from './core'
+import type { Transform } from './core'
 import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
@@ -36,6 +37,8 @@ export interface DollSet {
 }
 
 export type { Box } from './decals'
+export type { Transform } from './core'
+export { MAX_SCALE, MIN_SCALE } from './core'
 
 export interface TryOnOptions {
   dollSet: DollSet
@@ -56,6 +59,12 @@ export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
 /** `free`: a gesture belongs to the Decal under the first finger, else the camera. `locked`: every gesture belongs to the selected Decal, if any. */
 export type GestureMode = 'free' | 'locked'
 
+export interface Decal {
+  id: string
+  designId: string
+  transform: Transform
+}
+
 export interface TryOnSnapshot {
   status: TryOnStatus
   /** The Body type on screen. */
@@ -67,7 +76,7 @@ export interface TryOnSnapshot {
   /** The Body part the camera frames, from the Doll set. */
   bodyPart: { id: string; side: Side }
   /** In placement order, which is render order: the last is on top. */
-  decals: { id: string; designId: string }[]
+  decals: Decal[]
   /** No room for another Decal. */
   full: boolean
   /** The Decal a gesture or a tap last picked. */
@@ -92,6 +101,8 @@ export interface TryOn {
   setBodyPart(id: string, side: Side): void
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
   addDecal(design: Design): string | null
+  /** Scale is held to its range and the angle brought within a half turn. */
+  transformDecal(id: string, transform: Transform): void
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
   setMode(mode: GestureMode): void
@@ -198,6 +209,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     setSkinTone: core.setSkinTone,
     setBodyPart: core.setBodyPart,
     addDecal: core.addDecal,
+    transformDecal: core.transformDecal,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
     setMode: core.setMode,

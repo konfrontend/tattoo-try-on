@@ -106,7 +106,8 @@ function readyCore() {
   const { renderer, calls } = recordingRenderer()
   core.ready(renderer)
   const [a, b, c] = ['feet', 'spirals', 'abstract'].map((id) => core.addDecal(design(id))!)
-  return { core, calls, a, b, c }
+  const transformOf = (id: string) => core.getSnapshot().decals.find((decal) => decal.id === id)!.transform
+  return { core, calls, a, b, c, transformOf }
 }
 
 function tap(core: Core, x: number, hits: DecalHit[], time = 0) {
@@ -240,10 +241,10 @@ test('the wheel over a Decal selects it, scales it, and with shift rotates it; e
   const { core, calls, a } = readyCore()
   const transforms = () => calls.filter(([command]) => command === 'transformDecal').map(([, , transform]) => transform as Transform)
 
-  expect(core.wheel({ delta: -100, shift: false }, [{ id: a, ink: false }])).toBe(true)
+  expect(core.wheel({ delta: -100, shift: false, pinch: false }, [{ id: a, ink: false }])).toBe(true)
   expect(core.getSnapshot().selectedId).toBe(a)
-  expect(core.wheel({ delta: 100, shift: true }, [{ id: a, ink: false }])).toBe(true)
-  expect(core.wheel({ delta: 100, shift: false }, [])).toBe(false)
+  expect(core.wheel({ delta: 100, shift: true, pinch: false }, [{ id: a, ink: false }])).toBe(true)
+  expect(core.wheel({ delta: 100, shift: false, pinch: false }, [])).toBe(false)
 
   const [grown, turned] = transforms()
   expect(grown.scale).toBeGreaterThan(1)
@@ -258,10 +259,10 @@ test('in the locked mode the wheel scales the selected Decal wherever it is, and
   core.setMode('locked')
   tap(core, 100, [{ id: a, ink: true }])
 
-  expect(core.wheel({ delta: -100, shift: false }, [{ id: b, ink: true }])).toBe(true)
-  expect(core.wheel({ delta: -100, shift: false }, [])).toBe(true)
+  expect(core.wheel({ delta: -100, shift: false, pinch: false }, [{ id: b, ink: true }])).toBe(true)
+  expect(core.wheel({ delta: -100, shift: false, pinch: false }, [])).toBe(true)
   tap(core, 300, [], 1000)
-  expect(core.wheel({ delta: -100, shift: false }, [{ id: b, ink: true }])).toBe(false)
+  expect(core.wheel({ delta: -100, shift: false, pinch: false }, [{ id: b, ink: true }])).toBe(false)
 
   expect(calls.filter(([command]) => command === 'transformDecal').map(([, id]) => id)).toEqual([a, a])
 })
@@ -300,4 +301,50 @@ test('a cancelled press is not a tap', () => {
   core.pointerCancel({ id: 1, x: 300, y: 100, time: 1050 })
 
   expect(core.getSnapshot().selectedId).toBe(a)
+})
+
+test('a transform set on a Decal shows in the snapshot, with scale held in its range and the angle brought back within a half turn', () => {
+  const { core, a, transformOf } = readyCore()
+  const transform = () => transformOf(a)
+
+  core.transformDecal(a, { scale: 2, angle: Math.PI })
+  expect(transform()).toEqual({ scale: 2, angle: Math.PI })
+
+  core.transformDecal(a, { scale: 50, angle: (3 * Math.PI) / 2 })
+  const held = transform()
+  core.transformDecal(a, { scale: 100, angle: -Math.PI })
+  expect(transform().scale).toBe(held.scale)
+  expect(held.angle).toBeCloseTo(-Math.PI / 2)
+  expect(transform().angle).toBe(-Math.PI)
+})
+
+test('a trackpad pinch scales the Decal the wheel would, faster than scrolling the same distance, and never rotates it', () => {
+  const { core, a, b, transformOf } = readyCore()
+
+  core.wheel({ delta: -10, shift: false, pinch: false }, [{ id: a, ink: true }])
+  expect(core.wheel({ delta: -10, shift: true, pinch: true }, [{ id: b, ink: true }])).toBe(true)
+  expect(core.wheel({ delta: -10, shift: false, pinch: true }, [])).toBe(false)
+
+  expect(transformOf(b).scale).toBeGreaterThan(transformOf(a).scale)
+  expect(transformOf(b).angle).toBe(0)
+})
+
+test('a trackpad pinch that reports its own scale and turn (Safari) carries the Decal it began over from where it was; elsewhere it is left to the camera', () => {
+  const { core, a, b, transformOf } = readyCore()
+  core.transformDecal(b, { scale: 1.5, angle: 0.5 })
+
+  expect(core.gestureStart([{ id: b, ink: true }])).toBe(true)
+  expect(core.getSnapshot().selectedId).toBe(b)
+  // A quarter turn clockwise on screen, then twice as far apart.
+  core.gestureChange({ scale: 1, rotation: Math.PI / 2 })
+  expect(core.gestureChange({ scale: 2, rotation: Math.PI / 2 })).toBe(true)
+  core.gestureEnd()
+
+  expect(transformOf(b)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
+
+  expect(core.gestureStart([])).toBe(false)
+  expect(core.gestureChange({ scale: 2, rotation: 1 })).toBe(false)
+  core.gestureEnd()
+  expect(transformOf(a)).toEqual({ scale: 1, angle: 0 })
+  expect(transformOf(b)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
 })
