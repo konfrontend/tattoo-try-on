@@ -25,11 +25,15 @@ A group of Dolls, one per Body type, that share the same Body parts. Swapping th
 _Avoid_: Model pack, rig
 
 **Body type**:
-One of a fixed set of Doll shapes that the customer picks from.
+One of a fixed set of Doll shapes that the customer picks from: female or male, each in every Build.
 _Avoid_: Size, avatar preset, doll type
 
+**Build**:
+How heavy a Body type is: slim, regular or stout. Every Build comes in female and male.
+_Avoid_: Weight, size, fat
+
 **Skin tone**:
-The skin colour of the Doll, which the customer picks freely or from a fixed set of presets.
+The skin colour of the Doll, which the customer picks freely or from a fixed set of presets. Its range runs past real skin to pure white and pure black, so the skin can be matched to a part of a Design meant to show bare skin.
 _Avoid_: Skin color, complexion
 
 **Body part**:
@@ -44,9 +48,33 @@ _Avoid_: Sticker, projection, overlay
 The one Decal, if any, that the customer last picked or handled. Changes made away from the Decal itself, such as deleting it, act on it.
 _Avoid_: Active design, current decal, focused decal
 
+**Ink**:
+The coloured part of a Design, the part that would be tattooed. A Design's ink is black, or white for a white-ink Design.
+_Avoid_: Lines, fill, foreground
+
+**Ink colour**:
+The colour a Decal's Ink is shown in, picked by the customer. A black Ink takes it in full and its lighter shading in proportion; a Decal with none shows its Design's own colours.
+_Avoid_: Tint, hue, recolour
+
+**Opacity**:
+How strongly a Decal's Ink covers the skin, set per Decal. It never reaches zero, so a Decal cannot vanish while still on the Doll.
+_Avoid_: Transparency, fade, alpha
+
+**Flip**:
+Turning a Decal over along one of its own axes, left to right or top to bottom. Each Decal keeps its own Flips.
+_Avoid_: Mirror, reflect
+
 **Wrap**:
 How a Decal follows the skin: laid out along the surface like a stencil pressed onto the body.
 _Avoid_: Texture, unwrap
+
+**Background**:
+What the Doll is seen against: a solid colour by default, or a Skybox. It is part of every Print.
+_Avoid_: Backdrop, scene, environment
+
+**Skybox**:
+A Background that sets a mood, such as a dungeon, a sunset or a lit car park, made from a photographed place that also lights the Doll the way that place would.
+_Avoid_: HDRI, environment map, panorama
 
 **Print**:
 Saving the current view of the Doll and its Decals as an image.
