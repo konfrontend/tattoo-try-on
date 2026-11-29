@@ -27,7 +27,7 @@ const PORE_DEPTH = 0.00003
 /** In metres. */
 const LINE_SPACING = 0.003
 /** Of the noise's range, either side of its zero crossing. */
-const LINE_WIDTH = 0.06
+const LINE_WIDTH = 0.12
 /** In metres. */
 const LINE_DEPTH = 0.00002
 /** In metres. */
