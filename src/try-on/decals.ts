@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu'
-import { output, toneMapping, toneMappingExposure } from 'three/tsl'
+import { luminance, mix, output, texture as sample, toneMapping, toneMappingExposure, uniform, vec3, vec4 } from 'three/tsl'
 import { wrap } from './wrap'
 import type { Wrap } from './wrap'
 import type { Body } from './body'
 import type { Point, Transform } from './core'
-import type { Design } from '.'
+import type { Design, Flip, Ink } from '.'
 
 /**
  * A material with the skin's values; Decals share them so the ink is lit as if it were in the skin.
@@ -41,13 +41,30 @@ interface Decal {
   width: number
   height: number
   transform: Transform
+  flip: Flip
   /** The Design's share of its padded texture, across and down. */
   inner: [number, number]
   /** The padded texture's alpha, top row first. */
   alpha: { data: Uint8Array; width: number; height: number }
   /** The last Wrap, kept while the Decal stays on its point and within its radius. */
   wrap: (Wrap & { radius: number }) | null
-  mesh: THREE.Mesh
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardNodeMaterial>
+  /** The Ink colour, in the working colour space, and 1 while one is picked, 0 for the Design's own colours. */
+  ink: { color: THREE.UniformNode<'color', THREE.Color>; picked: THREE.UniformNode<'float', number> }
+}
+
+/**
+ * The Design's colours, or with an Ink colour picked, its shading remapped: its Ink's black (or white) takes the picked
+ * colour, the opposite white (or black) stays, and each pixel sits between them by its lightness. Mixed in linear light,
+ * so picking the Ink's own black or white gives back a grey Design's pixels.
+ */
+function inkNode(map: THREE.Texture, ink: Ink) {
+  const color = uniform(new THREE.Color())
+  const picked = uniform(0)
+  const own = sample(map)
+  const shade = luminance(own.rgb)
+  const remapped = ink === 'black' ? mix(color, vec3(1), shade) : mix(vec3(0), color, shade)
+  return { node: vec4(mix(own.rgb, remapped, picked), own.a), color, picked }
 }
 
 function designTexture(image: ImageBitmap) {
@@ -142,7 +159,9 @@ export function createDecals(scene: THREE.Scene) {
     const [width, height] = size(decal)
     const cos = Math.cos(decal.transform.angle)
     const sin = Math.sin(decal.transform.angle)
-    return [0.5 + (s * cos + t * sin) / width, 0.5 + (t * cos - s * sin) / height]
+    const u = (s * cos + t * sin) / width
+    const v = (t * cos - s * sin) / height
+    return [0.5 + (decal.flip.x ? -u : u), 0.5 + (decal.flip.y ? -v : v)]
   }
 
   /** Lays the Decal out from its anchor on the body shown; the Wrap is reused while it still covers the Decal. */
@@ -216,6 +235,8 @@ export function createDecals(scene: THREE.Scene) {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       })
+      const ink = inkNode(texture, design.ink)
+      material.colorNode = ink.node
       const mesh = new THREE.Mesh(overlayGeometry(), material)
       mesh.frustumCulled = false
       // After the body, then in placement order, so the newest is on top.
@@ -226,10 +247,12 @@ export function createDecals(scene: THREE.Scene) {
         width: aspect > 1 ? LONG_EDGE / aspect : LONG_EDGE,
         height: aspect > 1 ? LONG_EDGE : LONG_EDGE * aspect,
         transform: { scale: 1, angle: 0 },
+        flip: { x: false, y: false },
         inner,
         alpha,
         wrap: null,
         mesh,
+        ink: { color: ink.color, picked: ink.picked },
       }
       decals.set(id, decal)
       lay(decal)
@@ -246,13 +269,26 @@ export function createDecals(scene: THREE.Scene) {
       decal.transform = transform
       lay(decal)
     },
+    flip(id: string, flip: Flip) {
+      const decal = decals.get(id)!
+      decal.flip = flip
+      lay(decal)
+    },
+    setOpacity(id: string, opacity: number) {
+      decals.get(id)!.mesh.material.opacity = opacity
+    },
+    setInkColor(id: string, hex: string | null) {
+      const { ink } = decals.get(id)!
+      if (hex !== null) ink.color.value.set(hex)
+      ink.picked.value = hex === null ? 0 : 1
+    },
     remove(id: string) {
       const decal = decals.get(id)!
       if (decal === selected) this.select(null)
       decals.delete(id)
       scene.remove(decal.mesh)
       disposeOverlay(decal.mesh.geometry)
-      const material = decal.mesh.material as THREE.MeshStandardNodeMaterial
+      const { material } = decal.mesh
       material.map?.dispose()
       material.dispose()
     },

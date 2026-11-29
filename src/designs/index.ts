@@ -1,11 +1,9 @@
-import type { Decal, Design, TryOn } from '../try-on'
+import type { Decal, Design, Ink, TryOn } from '../try-on'
 import abstractWhite from './available/abstract-white.png'
 import abstract from './available/abstract.png'
 import feet from './available/feet.png'
 import spirals from './available/spirals.png'
 
-/** Whether a Design's ink is nearer black or white, so its tile can lay the other under it. */
-export type Ink = 'black' | 'white'
 
 export interface DesignTile {
   id: string
@@ -163,10 +161,11 @@ export function createDesigns({ available = availableDesigns, decode = decodeUpl
     },
     load(id: string): Promise<Design> {
       const upload = uploads.find((tile) => tile.id === id)
-      if (upload) return Promise.resolve({ id, image: upload.image })
+      if (upload) return Promise.resolve({ id, image: upload.image, ink: upload.ink })
       let design = fetched.get(id)
       if (!design) {
-        design = fetchDesign(available.find((tile) => tile.id === id)!.src).then((image) => ({ id, image }))
+        const { src, ink } = available.find((tile) => tile.id === id)!
+        design = fetchDesign(src).then((image) => ({ id, image, ink }))
         // Picking it again retries.
         design.catch(() => fetched.delete(id))
         fetched.set(id, design)

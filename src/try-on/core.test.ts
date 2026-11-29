@@ -6,7 +6,7 @@ import type { Design } from '.'
 const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' }, background: '#000000' } as const
 
 function design(id: string): Design {
-  return { id, image: {} as ImageBitmap }
+  return { id, image: {} as ImageBitmap, ink: 'black' }
 }
 
 test('lists Decals in placement order, newest last', () => {
@@ -45,6 +45,9 @@ function recordingRenderer() {
     grab: (id, at) => calls.push(['grab', id, at]),
     moveDecal: (id, anchor) => calls.push(['moveDecal', id, anchor]),
     transformDecal: (id, transform) => calls.push(['transformDecal', id, transform]),
+    flipDecal: (id, flip) => calls.push(['flipDecal', id, flip]),
+    setDecalOpacity: (id, opacity) => calls.push(['setDecalOpacity', id, opacity]),
+    setInkColor: (id, hex) => calls.push(['setInkColor', id, hex]),
     removeDecal: (id) => calls.push(['removeDecal', id]),
     print: async () => png,
   }
@@ -352,4 +355,71 @@ test('a trackpad pinch that reports its own scale and turn (Safari) carries the 
   core.gestureEnd()
   expect(transformOf(a)).toEqual({ scale: 1, angle: 0 })
   expect(transformOf(b)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
+})
+
+test('each Flip turns the Decal over on its own, and flipping twice restores it', () => {
+  const { core, calls, a } = readyCore()
+  const flipOf = () => core.getSnapshot().decals.find((decal) => decal.id === a)!.flip
+
+  expect(flipOf()).toEqual({ x: false, y: false })
+  core.flipDecal(a, 'x')
+  expect(flipOf()).toEqual({ x: true, y: false })
+  core.flipDecal(a, 'y')
+  expect(flipOf()).toEqual({ x: true, y: true })
+  expect(calls.at(-1)).toEqual(['flipDecal', a, { x: true, y: true }])
+  core.flipDecal(a, 'x')
+  core.flipDecal(a, 'y')
+  expect(flipOf()).toEqual({ x: false, y: false })
+})
+
+test('Opacity is held from 10% to 100% and stays with its Decal when another is selected', () => {
+  const { core, calls, a, b } = readyCore()
+  const opacityOf = (id: string) => core.getSnapshot().decals.find((decal) => decal.id === id)!.opacity
+
+  expect(opacityOf(a)).toBe(1)
+  core.setDecalOpacity(a, 0.4)
+  tap(core, 100, [{ id: b, ink: true }])
+  expect(opacityOf(a)).toBe(0.4)
+  expect(opacityOf(b)).toBe(1)
+
+  core.setDecalOpacity(a, 0)
+  expect(opacityOf(a)).toBe(0.1)
+  expect(calls.at(-1)).toEqual(['setDecalOpacity', a, 0.1])
+  core.setDecalOpacity(a, 2)
+  expect(opacityOf(a)).toBe(1)
+})
+
+test('a Decal shows its Design’s own colours until an Ink colour is picked, and a reset brings them back', () => {
+  const { core, calls, a } = readyCore()
+  const inkOf = () => core.getSnapshot().decals.find((decal) => decal.id === a)!.inkColor
+
+  expect(inkOf()).toBeNull()
+  core.setInkColor(a, '#7f7f7f')
+  expect(inkOf()).toBe('#7f7f7f')
+  expect(calls.at(-1)).toEqual(['setInkColor', a, '#7f7f7f'])
+  core.setInkColor(a, null)
+  expect(inkOf()).toBeNull()
+  expect(calls.at(-1)).toEqual(['setInkColor', a, null])
+})
+
+test('Flip, Opacity and Ink colour set before ready follow their Decal, and a Decal removed before ready takes them with it', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  const kept = core.addDecal(design('feet'))!
+  const gone = core.addDecal(design('feet'))!
+  for (const id of [kept, gone]) {
+    core.flipDecal(id, 'y')
+    core.setDecalOpacity(id, 0.5)
+    core.setInkColor(id, '#ff0000')
+  }
+  core.removeDecal(gone)
+
+  core.ready(renderer)
+
+  expect(calls).toEqual([
+    ['addDecal', kept, 'feet'],
+    ['flipDecal', kept, { x: false, y: true }],
+    ['setDecalOpacity', kept, 0.5],
+    ['setInkColor', kept, '#ff0000'],
+  ])
 })

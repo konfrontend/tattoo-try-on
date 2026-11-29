@@ -3,9 +3,12 @@ import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
+import type { Color } from './color'
 import { ColorPicker, ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
+import { FlipButtons } from './FlipButtons'
 import { GestureModeToggle } from './GestureModeToggle'
+import { InkWidget } from './InkWidget'
 import { PartPanel } from './PartPanel'
 import { AccentPicker, AccentSwatch } from './AccentPicker'
 import type { Accent } from './AccentPicker'
@@ -20,6 +23,9 @@ import './look.css'
 const START_SKIN_TONE = SKIN_TONE_SWATCHES[3].tone
 
 const START_BACKGROUND = color(0, 0, 0)
+
+/** What the Ink colour picker shows on a Decal with its Design's own colours: its Ink's own black or white. */
+const OWN_INK = { black: color(0, 0, 0), white: color(0, 0, 1) }
 
 const START_BODY_TYPE = 'female-regular'
 
@@ -37,6 +43,8 @@ export function App() {
   const [background, setBackground] = useState(START_BACKGROUND)
   const [print, setPrint] = useState<Promise<Blob> | null>(null)
   const [partOpen, setPartOpen] = useState(false)
+  /** The Ink colour last picked for each Decal, by id; the snapshot keeps only its hex, which loses the hue of a grey. */
+  const [inks, setInks] = useState<Record<string, Color>>({})
   const selection = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
@@ -74,6 +82,20 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedId, tryOn])
 
+  const inkWidget = selected && (
+    <InkWidget
+      color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
+      picked={selected.inkColor !== null}
+      onColor={(next) => {
+        setInks((picked) => ({ ...picked, [selected.id]: next }))
+        tryOn?.setInkColor(selected.id, next.hex)
+      }}
+      onReset={() => tryOn?.setInkColor(selected.id, null)}
+      opacity={selected.opacity}
+      onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)}
+    />
+  )
+
   const printButton = (
     <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
       print
@@ -94,7 +116,13 @@ export function App() {
         <div className="relative min-h-0 overflow-hidden border-black bg-black wide:m-edge wide:border-line">
           <canvas ref={ref} className="block size-full" />
           {/* The box is the Decal's rectangle; the line is drawn outside it. */}
-          <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent" />
+          <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent">
+            {selected && (
+              <div className="pointer-events-auto absolute bottom-full left-0 mb-gap flex gap-gap">
+                <FlipButtons flip={selected.flip} onFlip={(axis) => tryOn?.flipDecal(selected.id, axis)} />
+              </div>
+            )}
+          </div>
           {/* A Body type swap shows it too; the body on screen stays under it until the next one has loaded. */}
           {(snapshot.status === 'loading' || snapshot.nextBodyType) && (
             <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
@@ -123,10 +151,14 @@ export function App() {
               <AccentPicker accent={accent} onAccent={setAccent} />
             </ToolPopover>
           </div>
-          {/* Touch scales and turns a Decal with two fingers; a mouse or trackpad gets the sliders. */}
           {selected && (
-            <div className="absolute bottom-edge left-edge hidden pointer-fine:block">
-              <TransformPanel transform={selected.transform} onTransform={(transform) => tryOn?.transformDecal(selected.id, transform)} />
+            <div className="absolute bottom-edge left-edge flex flex-col items-start gap-gap">
+              {/* When wide, it heads the Design column. */}
+              <div className="wide:hidden">{inkWidget}</div>
+              {/* Touch scales and turns a Decal with two fingers; a mouse or trackpad gets the sliders. */}
+              <div className="hidden pointer-fine:block">
+                <TransformPanel transform={selected.transform} onTransform={(transform) => tryOn?.transformDecal(selected.id, transform)} />
+              </div>
             </div>
           )}
           <div className="absolute right-edge bottom-edge flex flex-col items-stretch gap-gap">
@@ -169,14 +201,17 @@ export function App() {
             </ToolPopover>
           </div>
         </div>
-        <DesignStrip
-          designs={shown}
-          disabled={!ready}
-          full={snapshot.full}
-          onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
-          onUpload={designs.upload}
-          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
-        />
+        <div className="flex min-h-0 min-w-0 flex-col *:last:min-h-0 *:last:flex-1">
+          {inkWidget && <div className="hidden border-b-line border-l-line border-black bg-accent p-edge wide:block">{inkWidget}</div>}
+          <DesignStrip
+            designs={shown}
+            disabled={!ready}
+            full={snapshot.full}
+            onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
+            onUpload={designs.upload}
+            onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
+          />
+        </div>
         {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>
       {unsupported && (

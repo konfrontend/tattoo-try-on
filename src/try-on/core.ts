@@ -1,4 +1,4 @@
-import type { Design, GestureMode, Side, TryOnSnapshot } from '.'
+import type { Decal, Design, Flip, GestureMode, Side, TryOnSnapshot } from '.'
 
 type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart' | 'background'>
 
@@ -10,6 +10,8 @@ const TAP_TIME = 350
 /** Of the Decal's size when it was placed. */
 export const MIN_SCALE = 0.25
 export const MAX_SCALE = 5
+/** A Decal never fades out entirely, so it cannot vanish while still on the Doll. */
+export const MIN_OPACITY = 0.1
 /** Scale per wheel pixel, as an exponent. */
 const WHEEL_SCALE = 0.002
 /** Radians per wheel pixel. */
@@ -61,6 +63,7 @@ interface Touch {
 }
 
 const PLACED: Transform = { scale: 1, angle: 0 }
+const UNFLIPPED: Flip = { x: false, y: false }
 
 function clampScale(scale: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
@@ -95,6 +98,9 @@ export interface Renderer<Anchor = unknown> {
   grab(id: string, at: Point): void
   moveDecal(id: string, anchor: Anchor): void
   transformDecal(id: string, transform: Transform): void
+  flipDecal(id: string, flip: Flip): void
+  setDecalOpacity(id: string, opacity: number): void
+  setInkColor(id: string, hex: string | null): void
   removeDecal(id: string): void
   /** A PNG of the view. */
   print(): Promise<Blob>
@@ -129,9 +135,13 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     renderer!.select(id)
   }
 
+  function change(id: string, next: Partial<Decal>) {
+    update({ decals: snapshot.decals.map((decal) => (decal.id === id ? { ...decal, ...next } : decal)) })
+  }
+
   function transformTo(id: string, { scale, angle }: Transform) {
     const transform = { scale: clampScale(scale), angle: wrapAngle(angle) }
-    update({ decals: snapshot.decals.map((decal) => (decal.id === id ? { ...decal, transform } : decal)) })
+    change(id, { transform })
     send(`transform ${id}`, (to) => to.transformDecal(id, transform))
   }
 
@@ -204,10 +214,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     }
     update({ decals: snapshot.decals.filter((decal) => decal.id !== id), full: false })
     if (renderer) renderer.removeDecal(id)
-    else {
-      queue.delete(`decal ${id}`)
-      queue.delete(`transform ${id}`)
-    }
+    else for (const key of ['decal', 'transform', 'flip', 'opacity', 'ink']) queue.delete(`${key} ${id}`)
   }
 
   function send(key: string, command: (to: Renderer<Anchor>) => void) {
@@ -258,7 +265,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     addDecal(design: Design) {
       if (disposed || snapshot.full) return null
       const id = String(nextId++)
-      const decals = [...snapshot.decals, { id, designId: design.id, transform: PLACED }]
+      const decals = [...snapshot.decals, { id, designId: design.id, transform: PLACED, flip: UNFLIPPED, opacity: 1, inkColor: null }]
       update({ decals, full: decals.length >= MAX_DECALS })
       send(`decal ${id}`, (to) => to.addDecal(id, design))
       return id
@@ -267,6 +274,24 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     transformDecal(id: string, transform: Transform) {
       if (disposed || placement(id) < 0) return
       transformTo(id, transform)
+    },
+    flipDecal(id: string, axis: keyof Flip) {
+      if (disposed || placement(id) < 0) return
+      const { flip: from } = snapshot.decals[placement(id)]
+      const flip = { ...from, [axis]: !from[axis] }
+      change(id, { flip })
+      send(`flip ${id}`, (to) => to.flipDecal(id, flip))
+    },
+    setDecalOpacity(id: string, opacity: number) {
+      if (disposed || placement(id) < 0) return
+      const held = Math.min(1, Math.max(MIN_OPACITY, opacity))
+      change(id, { opacity: held })
+      send(`opacity ${id}`, (to) => to.setDecalOpacity(id, held))
+    },
+    setInkColor(id: string, hex: string | null) {
+      if (disposed || placement(id) < 0) return
+      change(id, { inkColor: hex })
+      send(`ink ${id}`, (to) => to.setInkColor(id, hex))
     },
     removeDecalsOf(designId: string) {
       for (const { id } of snapshot.decals.filter((decal) => decal.designId === designId)) removeDecal(id)

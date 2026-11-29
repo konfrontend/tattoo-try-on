@@ -43,7 +43,7 @@ export interface DollSet {
 
 export type { Box } from './decals'
 export type { Transform } from './core'
-export { MAX_SCALE, MIN_SCALE } from './core'
+export { MAX_SCALE, MIN_OPACITY, MIN_SCALE } from './core'
 
 export interface TryOnOptions {
   dollSet: DollSet
@@ -67,10 +67,24 @@ export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
 /** `free`: a gesture belongs to the Decal under the first finger, else the camera. `locked`: every gesture belongs to the selected Decal, if any. */
 export type GestureMode = 'free' | 'locked'
 
+/** Along the Decal's own axes: `x` turns it over left to right, `y` top to bottom. */
+export interface Flip {
+  x: boolean
+  y: boolean
+}
+
 export interface Decal {
   id: string
   designId: string
   transform: Transform
+  flip: Flip
+  /** How strongly the Ink covers the skin, from `MIN_OPACITY` to 1. */
+  opacity: number
+  /**
+   * An sRGB hex that replaces the black of a black-ink Design, or the white of a white-ink one; the opposite end stays
+   * and shading between follows in proportion. Null shows the Design's own colours.
+   */
+  inkColor: string | null
 }
 
 export interface TryOnSnapshot {
@@ -97,10 +111,14 @@ export interface TryOnSnapshot {
   mode: GestureMode
 }
 
+/** Whether a Design's Ink is nearer black or white. */
+export type Ink = 'black' | 'white'
+
 /** A Design as the Try-on sees it; the Designs module owns the rest. */
 export interface Design {
   id: string
   image: ImageBitmap
+  ink: Ink
 }
 
 /** Commands sent before `ready` are queued; only the last of each setting applies, and every Decal. */
@@ -118,6 +136,12 @@ export interface TryOn {
   addDecal(design: Design): string | null
   /** Scale is held to its range and the angle brought within a half turn. */
   transformDecal(id: string, transform: Transform): void
+  /** Turns the Decal over along its own axis: `x` left to right, `y` top to bottom. */
+  flipDecal(id: string, axis: keyof Flip): void
+  /** Held from `MIN_OPACITY` to 1. */
+  setDecalOpacity(id: string, opacity: number): void
+  /** An sRGB hex, or null for the Design's own colours. */
+  setInkColor(id: string, hex: string | null): void
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
   setMode(mode: GestureMode): void
@@ -181,6 +205,9 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
       grab: (id, at) => view!.grab(id, at),
       moveDecal: (id, anchor) => view!.moveDecal(id, anchor),
       transformDecal: (id, transform) => view!.transformDecal(id, transform),
+      flipDecal: (id, flip) => view!.flipDecal(id, flip),
+      setDecalOpacity: (id, opacity) => view!.setDecalOpacity(id, opacity),
+      setInkColor: (id, hex) => view!.setInkColor(id, hex),
       removeDecal: (id) => view!.removeDecal(id),
       print: () => view!.print(),
     })
@@ -229,6 +256,9 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     setBackground: core.setBackground,
     addDecal: core.addDecal,
     transformDecal: core.transformDecal,
+    flipDecal: core.flipDecal,
+    setDecalOpacity: core.setDecalOpacity,
+    setInkColor: core.setInkColor,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
     setMode: core.setMode,

@@ -11,7 +11,7 @@ import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
 import type { DecalHit, Point, Pointer, Transform } from './core'
-import type { BodyPart, Design, Side } from '.'
+import type { BodyPart, Design, Flip, Side } from '.'
 
 const FOV = 35
 /** Pan keeps the orbit target within the body's bounding box grown by this much, in metres. */
@@ -484,6 +484,18 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     },
     transformDecal(id: string, transform: Transform) {
       decals.transform(id, transform)
+      draw()
+    },
+    flipDecal(id: string, flip: Flip) {
+      decals.flip(id, flip)
+      draw()
+    },
+    setDecalOpacity(id: string, opacity: number) {
+      decals.setOpacity(id, opacity)
+      draw()
+    },
+    setInkColor(id: string, hex: string | null) {
+      decals.setInkColor(id, hex)
       draw()
     },
     removeDecal(id: string) {
