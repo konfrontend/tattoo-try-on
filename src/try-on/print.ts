@@ -9,7 +9,7 @@ const HEIGHT = 2048
 
 /**
  * The scene as `camera` frames it vertically, widened or cropped to the portrait; a PNG.
- * Rendered off-screen at the Print's own size, with the canvas's tone mapping and sRGB output.
+ * Rendered off-screen at the Print's own size, with the canvas's sRGB output.
  */
 export async function print(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   // The target keeps its default colour space: the output pass already encodes sRGB, and an sRGB target would encode again.
@@ -19,7 +19,7 @@ export async function print(renderer: THREE.WebGPURenderer, scene: THREE.Scene, 
     try {
       camera.aspect = WIDTH / HEIGHT
       camera.updateProjectionMatrix()
-      // An output target, unlike `setRenderTarget`, gets the tone mapping and colour space conversion the canvas gets.
+      // An output target, unlike `setRenderTarget`, gets the colour space conversion the canvas gets.
       renderer.setOutputRenderTarget(target)
       renderer.render(scene, camera)
     } finally {

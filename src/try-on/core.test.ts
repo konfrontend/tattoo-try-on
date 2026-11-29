@@ -3,7 +3,7 @@ import { createCore } from './core'
 import type { Core, DecalHit, Renderer, Transform } from './core'
 import type { Design } from '.'
 
-const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' } } as const
+const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' }, background: '#000000' } as const
 
 function design(id: string): Design {
   return { id, image: {} as ImageBitmap }
@@ -38,6 +38,7 @@ function recordingRenderer() {
     setBodyType: (id) => calls.push(['setBodyType', id]),
     setSkinTone: (hex) => calls.push(['setSkinTone', hex]),
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
+    setBackground: (hex) => calls.push(['setBackground', hex]),
     addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
     select: (id) => calls.push(['select', id]),
     grab: (id, at) => calls.push(['grab', id, at]),

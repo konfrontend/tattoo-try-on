@@ -1,12 +1,20 @@
 import * as THREE from 'three/webgpu'
+import { output, toneMapping, toneMappingExposure } from 'three/tsl'
 import { wrap } from './wrap'
 import type { Wrap } from './wrap'
 import type { Body } from './body'
 import type { Point, Transform } from './core'
 import type { Design } from '.'
 
-/** The skin's material values; Decals share them so the ink is lit as if it were in the skin. */
-export const SKIN = { roughness: 0.62, metalness: 0 }
+/**
+ * A material with the skin's values; Decals share them so the ink is lit as if it were in the skin.
+ * Tone mapped here: the renderer's own tone mapping would also change the Background, which is to show as picked.
+ */
+export function skinMaterial(parameters?: THREE.MeshStandardNodeMaterialParameters) {
+  const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, metalness: 0, ...parameters })
+  material.outputNode = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, output)
+  return material
+}
 
 /** A new Decal's longer edge on the skin, in metres. */
 const LONG_EDGE = 0.08
@@ -200,8 +208,7 @@ export function createDecals(scene: THREE.Scene) {
     add(id: string, design: Design, anchor: Anchor, up: THREE.Vector3) {
       const { texture, inner, alpha } = designTexture(design.image)
       const aspect = design.image.height / design.image.width
-      const material = new THREE.MeshStandardMaterial({
-        ...SKIN,
+      const material = skinMaterial({
         map: texture,
         transparent: true,
         depthWrite: false,
@@ -245,7 +252,7 @@ export function createDecals(scene: THREE.Scene) {
       decals.delete(id)
       scene.remove(decal.mesh)
       disposeOverlay(decal.mesh.geometry)
-      const material = decal.mesh.material as THREE.MeshStandardMaterial
+      const material = decal.mesh.material as THREE.MeshStandardNodeMaterial
       material.map?.dispose()
       material.dispose()
     },

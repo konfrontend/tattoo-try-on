@@ -51,6 +51,7 @@ export interface TryOnOptions {
    * Apart from the snapshot, so a drag never notifies its subscribers.
    */
   onSelectionBox?: (box: Box | null) => void
+  /** An sRGB hex. */
   background: string
 }
 
@@ -75,6 +76,8 @@ export interface TryOnSnapshot {
   skinTone: string
   /** The Body part the camera frames, from the Doll set. */
   bodyPart: { id: string; side: Side }
+  /** An sRGB hex. */
+  background: string
   /** In placement order, which is render order: the last is on top. */
   decals: Decal[]
   /** No room for another Decal. */
@@ -99,6 +102,7 @@ export interface TryOn {
   setSkinTone(hex: string): void
   /** Moves the camera to the Body part, dropping any orbit. */
   setBodyPart(id: string, side: Side): void
+  setBackground(hex: string): void
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
   addDecal(design: Design): string | null
   /** Scale is held to its range and the angle brought within a half turn. */
@@ -106,7 +110,7 @@ export interface TryOn {
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
   setMode(mode: GestureMode): void
-  /** The view as a 4:5 portrait PNG on the plain background; rejects until `ready`. */
+  /** The view as a 4:5 portrait PNG on the Background; rejects until `ready`. */
   print(): Promise<Blob>
   dispose(): void
 }
@@ -120,7 +124,7 @@ async function canRender(canvas: HTMLCanvasElement) {
 }
 
 export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, bodyPart, onSelectionBox, background }: TryOnOptions): TryOn {
-  const core = createCore<Anchor>({ bodyType: dollSet.bodyTypes[0].id, skinTone, bodyPart })
+  const core = createCore<Anchor>({ bodyType: dollSet.bodyTypes[0].id, skinTone, bodyPart, background })
   let disposed = false
   let view: View | undefined
   /** One load per Body type, kept so switching back is instant. */
@@ -159,6 +163,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
       setBodyType: swapBody,
       setSkinTone: (hex) => view!.setSkinTone(hex),
       setBodyPart: () => frame({ cut: false }),
+      setBackground: (hex) => view!.setBackground(hex),
       addDecal: (id, design) => view!.addDecal(id, design),
       select: (id) => view!.select(id),
       grab: (id, at) => view!.grab(id, at),
@@ -208,6 +213,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     setBodyType: core.setBodyType,
     setSkinTone: core.setSkinTone,
     setBodyPart: core.setBodyPart,
+    setBackground: core.setBackground,
     addDecal: core.addDecal,
     transformDecal: core.transformDecal,
     removeDecal: core.removeDecal,

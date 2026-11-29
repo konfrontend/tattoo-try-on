@@ -2,20 +2,24 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
 import { BodyPanel } from './BodyPanel'
+import { color } from './color'
+import { ColorPicker, ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
 import { GestureModeToggle } from './GestureModeToggle'
 import { PartPanel } from './PartPanel'
 import { AccentPicker, AccentSwatch } from './AccentPicker'
 import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
-import { skinTone } from './skinTone'
+import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
 import { TransformPanel } from './TransformPanel'
 import { useTryOn } from './useTryOn'
 import './look.css'
 
-/** Mid-range, so no tone is presented as the default person. */
-const START_SKIN_TONE = skinTone(0.5, 0.5)
+/** The middle skin swatch, so no tone is presented as the default person. */
+const START_SKIN_TONE = SKIN_TONE_SWATCHES[3].tone
+
+const START_BACKGROUND = color(0, 0, 0)
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
@@ -28,6 +32,7 @@ function Cursor({ className = '' }: { className?: string }) {
 export function App() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
   const [tone, setTone] = useState(START_SKIN_TONE)
+  const [background, setBackground] = useState(START_BACKGROUND)
   const [print, setPrint] = useState<Promise<Blob> | null>(null)
   const [partOpen, setPartOpen] = useState(false)
   const selection = useRef<HTMLDivElement>(null)
@@ -35,7 +40,7 @@ export function App() {
     dollSet,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
-    background: '#000',
+    background: START_BACKGROUND.hex,
     // Written to the element, not to state: the box changes on every frame of a drag or an orbit.
     onSelectionBox(box) {
       const frame = selection.current
@@ -90,7 +95,8 @@ export function App() {
           {/* A Body type swap shows it too; the body on screen stays under it until the next one has loaded. */}
           {(snapshot.status === 'loading' || snapshot.nextBodyType) && (
             <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
-              <span>
+              {/* On black, as the Background behind it may be as light as the Accent. */}
+              <span className="bg-black p-inset">
                 LOADING
                 <Cursor className="ml-[0.2ch] translate-y-[0.2em]" />
               </span>
@@ -123,6 +129,15 @@ export function App() {
           <div className="absolute right-edge bottom-edge flex flex-col items-stretch gap-gap">
             {/* When wide, print is in the left column. */}
             <div className="grid wide:hidden">{printButton}</div>
+            <ToolPopover label={<ColorSample color={background} />} name="background" side="top">
+              <ColorPicker
+                color={background}
+                onColor={(next) => {
+                  setBackground(next)
+                  tryOn?.setBackground(next.hex)
+                }}
+              />
+            </ToolPopover>
             <ToolPopover label="body" side="top">
               <BodyPanel
                 bodyTypes={dollSet.bodyTypes}

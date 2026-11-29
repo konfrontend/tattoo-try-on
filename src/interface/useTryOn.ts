@@ -14,6 +14,7 @@ export function useTryOn(options: TryOnOptions) {
     nextBodyType: null,
     skinTone: options.skinTone,
     bodyPart: options.bodyPart,
+    background: options.background,
     decals: [],
     full: false,
     selectedId: null,
