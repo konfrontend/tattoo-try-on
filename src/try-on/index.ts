@@ -1,6 +1,6 @@
 import type { Body } from './body'
 import { createCore } from './core'
-import type { Transform } from './core'
+import type { Point, Transform } from './core'
 import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
@@ -53,8 +53,8 @@ export interface Skybox {
 }
 
 export type { Box } from './decals'
-export type { Transform } from './core'
-export { MAX_SCALE, MIN_OPACITY, MIN_SCALE } from './core'
+export type { Point, Transform } from './core'
+export { MIN_OPACITY } from './core'
 
 export interface TryOnOptions {
   dollSet: DollSet
@@ -156,6 +156,10 @@ export interface TryOn {
   addDecal(design: Design): string | null
   /** Scale is held to its range and the angle brought within a half turn. */
   transformDecal(id: string, transform: Transform): void
+  /** A drag on the selection box's grip from `at` round `centre`, in canvas pixels, scales and turns the Decal as a pinch would. */
+  gripStart(id: string, centre: Point, at: Point): void
+  gripMove(at: Point): void
+  gripEnd(): void
   /** Turns the Decal over along its own axis: `x` left to right, `y` top to bottom. */
   flipDecal(id: string, axis: keyof Flip): void
   /** Held from `MIN_OPACITY` to 1. */
@@ -218,24 +222,8 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     // The first body shows as the Try-on was created; commands sent while it loaded follow from the queue.
     view.setSkinTone(skinTone)
     showBody(loaded)
-    core.ready({
-      setBodyType: swapBody,
-      setSkinTone: (hex) => view!.setSkinTone(hex),
-      setSkinTexture: (on) => view!.setSkinTexture(on),
-      setBodyPart: () => frame({ cut: false }),
-      setBackground: (hex) => view!.setBackground(hex),
-      setSkybox: swapSkybox,
-      addDecal: (id, design) => view!.addDecal(id, design),
-      select: (id) => view!.select(id),
-      grab: (id, at) => view!.grab(id, at),
-      moveDecal: (id, anchor) => view!.moveDecal(id, anchor),
-      transformDecal: (id, transform) => view!.transformDecal(id, transform),
-      flipDecal: (id, flip) => view!.flipDecal(id, flip),
-      setDecalOpacity: (id, opacity) => view!.setDecalOpacity(id, opacity),
-      setInkColor: (id, hex) => view!.setInkColor(id, hex),
-      removeDecal: (id) => view!.removeDecal(id),
-      print: () => view!.print(),
-    })
+    // The view takes every command but those that load or need the Doll set.
+    core.ready({ ...view, setBodyType: swapBody, setBodyPart: () => frame({ cut: false }), setSkybox: swapSkybox })
   }
 
   function showBody(next: Body) {
@@ -313,6 +301,9 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     setSkybox: core.setSkybox,
     addDecal: core.addDecal,
     transformDecal: core.transformDecal,
+    gripStart: core.gripStart,
+    gripMove: core.gripMove,
+    gripEnd: core.gripEnd,
     flipDecal: core.flipDecal,
     setDecalOpacity: core.setDecalOpacity,
     setInkColor: core.setInkColor,

@@ -1,8 +1,8 @@
 import type { Decal, Design, Ink, TryOn } from '../try-on'
-import abstractWhite from './available/abstract-white.png'
-import abstract from './available/abstract.png'
-import feet from './available/feet.png'
-import spirals from './available/spirals.png'
+import abstractWhite from './catalogue/abstract-white.png'
+import abstract from './catalogue/abstract.png'
+import feet from './catalogue/feet.png'
+import spirals from './catalogue/spirals.png'
 
 
 export interface DesignTile {
@@ -12,8 +12,8 @@ export interface DesignTile {
   ink: Ink
 }
 
-/** Available Designs in the order the strip shows them. Placeholders until the 12 drawn Designs land (GEM-497). */
-const availableDesigns: DesignTile[] = [
+/** The Catalogue's Designs in the order the strip shows them. Placeholders until the 12 drawn Designs land (GEM-497). */
+const CATALOGUE: DesignTile[] = [
   { id: 'feet', src: feet, ink: 'black' },
   { id: 'abstract', src: abstract, ink: 'black' },
   { id: 'spirals', src: spirals, ink: 'black' },
@@ -29,7 +29,7 @@ export interface Decoded {
 }
 
 export interface DesignsOptions {
-  available?: DesignTile[]
+  catalogue?: DesignTile[]
   decode?: (file: Blob) => Promise<Decoded>
 }
 
@@ -37,7 +37,7 @@ export interface DesignsOptions {
 export type Refusal = 'type' | 'size' | 'decode'
 
 export interface DesignsSnapshot {
-  /** In strip order: uploads newest first, then Available Designs. */
+  /** In strip order: uploads newest first, then the Catalogue. */
   tiles: (DesignTile & { upload: boolean })[]
   /** No room for another upload; nothing is evicted to make room. */
   full: boolean
@@ -97,8 +97,8 @@ async function fetchDesign(src: string) {
   return createImageBitmap(await response.blob())
 }
 
-/** Available Designs and the customer's uploads, which stay in memory on the device. */
-export function createDesigns({ available = availableDesigns, decode = decodeUpload }: DesignsOptions = {}) {
+/** The Catalogue and the customer's uploads, which stay in memory on the device. */
+export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: DesignsOptions = {}) {
   const listeners = new Set<() => void>()
   /** Newest first. */
   const uploads: (DesignTile & Decoded)[] = []
@@ -106,12 +106,12 @@ export function createDesigns({ available = availableDesigns, decode = decodeUpl
   let decoding = 0
   let nextId = 1
   let snapshot!: DesignsSnapshot
-  /** One decode per Available Design, the first time it is placed. */
+  /** One decode per Design in the Catalogue, the first time it is placed. */
   const fetched = new Map<string, Promise<Design>>()
 
   function update() {
     snapshot = {
-      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...available.map((tile) => ({ ...tile, upload: false }))],
+      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...catalogue.map((tile) => ({ ...tile, upload: false }))],
       full: uploads.length + decoding >= MAX_UPLOADS,
     }
     listeners.forEach((listener) => listener())
@@ -164,7 +164,7 @@ export function createDesigns({ available = availableDesigns, decode = decodeUpl
       if (upload) return Promise.resolve({ id, image: upload.image, ink: upload.ink })
       let design = fetched.get(id)
       if (!design) {
-        const { src, ink } = available.find((tile) => tile.id === id)!
+        const { src, ink } = catalogue.find((tile) => tile.id === id)!
         design = fetchDesign(src).then((image) => ({ id, image, ink }))
         // Picking it again retries.
         design.catch(() => fetched.delete(id))

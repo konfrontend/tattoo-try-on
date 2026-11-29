@@ -279,6 +279,20 @@ test('a second finger turns a drag into a pinch that scales and rotates, and lif
   expect(calls.some(([, , anchor]) => anchor === 'pinched')).toBe(false)
 })
 
+test('a drag on the grip turns and scales the Decal round its box centre from where it was, until it ends', () => {
+  const { core, a, transformOf } = readyCore()
+  core.transformDecal(a, { scale: 1.5, angle: 0.5 })
+
+  core.gripStart(a, { x: 100, y: 100 }, { x: 150, y: 100 })
+  // A quarter turn clockwise on screen, twice as far from the centre.
+  core.gripMove({ x: 100, y: 200 })
+  expect(transformOf(a)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
+
+  core.gripEnd()
+  core.gripMove({ x: 100, y: 300 })
+  expect(transformOf(a)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
+})
+
 test('in the locked mode the selected Decal owns every touch, even one on another Decal, and drags relative to the finger', () => {
   const { core, calls, a, b } = readyCore()
   const moves = () => calls.filter(([command]) => command === 'moveDecal').map(([, id, anchor]) => [id, anchor])

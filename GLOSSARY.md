@@ -9,12 +9,12 @@ The feature where a customer places Designs on a Doll and sees how they sit on t
 _Avoid_: AR, preview
 
 **Design**:
-A tattoo image that the customer places on the Doll. It comes from Available Designs or from the customer's own upload.
+A tattoo image that the customer places on the Doll. It comes from the Catalogue or from the customer's own upload.
 _Avoid_: Tattoo, sketch, artwork
 
-**Available Designs**:
+**Catalogue**:
 The built-in set of Designs that ships with the Try-on. A customer's uploads are not part of it.
-_Avoid_: Catalogue, gallery, library
+_Avoid_: Available Designs, gallery, library
 
 **Doll**:
 A generic 3D model of an adult body that the customer places Designs on. It is never the customer's own body.

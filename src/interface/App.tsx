@@ -145,7 +145,11 @@ export function App() {
             decal={selected}
             onFlip={(axis) => selected && tryOn?.flipDecal(selected.id, axis)}
             onDelete={() => selected && tryOn?.removeDecal(selected.id)}
-            onTransform={(transform) => selected && tryOn?.transformDecal(selected.id, transform)}
+            grip={{
+              start: (centre, at) => selected && tryOn?.gripStart(selected.id, centre, at),
+              move: (at) => tryOn?.gripMove(at),
+              end: () => tryOn?.gripEnd(),
+            }}
           />
           {/* A Body type swap shows it too, over the body still on screen, and a Skybox until its last face has loaded. */}
           {(snapshot.status === 'loading' || snapshot.nextBodyType || snapshot.nextSkybox) && (

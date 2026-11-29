@@ -1,0 +1,3 @@
+# The Try-on shows Designs on a generic Doll, with no camera
+
+We dropped camera try-on: live AR, WebXR, AR SDKs, and a body rebuilt from one photo. In a phone browser, pose tracking needs the head in frame, so it fails on a tattoo close-up. No commercially licensed body surface model runs there, and single-photo models miss limb curvature by 11 to 16°. Camera access in Instagram's in-app browser, where most visitors arrive, is also unreliable.

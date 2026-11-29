@@ -25,7 +25,6 @@ function cssToOklab(css: string) {
 const grid = Array.from({ length: 41 }, (_, i) => i / 40)
 
 test('gives white, the five skin swatches and black', () => {
-  // The five were computed in docs/research/tattoo-try-on-skin-tone-picker.md (branch research/skin-tone-picker).
   expect(SKIN_TONE_SWATCHES.map(({ tone }) => tone.hex)).toEqual(['#ffffff', '#f6e0cd', '#d1aa89', '#a27a56', '#6d5036', '#372b21', '#000000'])
 })
 

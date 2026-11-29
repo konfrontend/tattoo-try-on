@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
-import type { Box, Decal, Flip, Transform } from '../try-on'
+import type { Box, Decal, Flip, Point } from '../try-on'
 import { FlipButtons } from './FlipButtons'
 
 /**
@@ -29,12 +29,13 @@ function holdInside(box: Box, width: number, height: number): Box {
 }
 
 /** One drag scales and turns the Decal at once, about the centre of its whole box, past the canvas's edge included. */
-function Grip({ box: boxRef, frame, transform, onTransform }: { box: RefObject<Box | null>; frame: RefObject<HTMLDivElement | null>; transform: Transform; onTransform: (transform: Transform) => void }) {
-  const start = useRef<{ centre: { x: number; y: number }; distance: number; angle: number; from: Transform } | null>(null)
-  const polar = (event: ReactPointerEvent, centre: { x: number; y: number }) => ({
-    distance: Math.hypot(event.clientX - centre.x, event.clientY - centre.y),
-    angle: Math.atan2(event.clientY - centre.y, event.clientX - centre.x),
-  })
+function Grip({ box: boxRef, frame, grip }: { box: RefObject<Box | null>; frame: RefObject<HTMLDivElement | null>; grip: GripCommands }) {
+  /** In canvas pixels; the box is placed inside the canvas frame's border. */
+  const onCanvas = (event: ReactPointerEvent): Point => {
+    const canvas = frame.current!.parentElement!
+    const { left, top } = canvas.getBoundingClientRect()
+    return { x: event.clientX - left - canvas.clientLeft, y: event.clientY - top - canvas.clientTop }
+  }
   return (
     <button
       aria-label="scale and turn the selected design"
@@ -43,25 +44,24 @@ function Grip({ box: boxRef, frame, transform, onTransform }: { box: RefObject<B
         const box = boxRef.current
         if (!box) return
         event.currentTarget.setPointerCapture(event.pointerId)
-        // The box is placed inside the canvas frame's border.
-        const canvas = frame.current!.parentElement!
-        const { left, top } = canvas.getBoundingClientRect()
-        const centre = { x: left + canvas.clientLeft + box.x + box.width / 2, y: top + canvas.clientTop + box.y + box.height / 2 }
-        start.current = { centre, ...polar(event, centre), from: transform }
+        grip.start({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, onCanvas(event))
       }}
       onPointerMove={(event) => {
-        const begun = start.current
-        if (!begun || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-        const now = polar(event, begun.centre)
-        // Screen angles grow clockwise, as y points down; the Transform's grow counter-clockwise.
-        onTransform({ scale: (begun.from.scale * now.distance) / Math.max(1, begun.distance), angle: begun.from.angle - (now.angle - begun.angle) })
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) grip.move(onCanvas(event))
       }}
-      onPointerUp={() => (start.current = null)}
-      onPointerCancel={() => (start.current = null)}
+      onPointerUp={grip.end}
+      onPointerCancel={grip.end}
     >
       <span className="sl-slider-face block size-full" />
     </button>
   )
+}
+
+/** The Try-on's grip commands for the Selected Decal. */
+export interface GripCommands {
+  start(centre: Point, at: Point): void
+  move(at: Point): void
+  end(): void
 }
 
 /**
@@ -74,13 +74,13 @@ export function SelectionBox({
   decal,
   onFlip,
   onDelete,
-  onTransform,
+  grip,
 }: {
   placeRef: RefObject<((box: Box | null) => void) | null>
   decal: Decal | undefined
   onFlip: (axis: keyof Flip) => void
   onDelete: () => void
-  onTransform: (transform: Transform) => void
+  grip: GripCommands
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const row = useRef<HTMLDivElement>(null)
@@ -121,7 +121,7 @@ export function SelectionBox({
               {DELETE}
             </button>
           </div>
-          <Grip box={box} frame={frame} transform={decal.transform} onTransform={onTransform} />
+          <Grip box={box} frame={frame} grip={grip} />
         </>
       )}
     </div>

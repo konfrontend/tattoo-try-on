@@ -1,6 +1,6 @@
 # Tattoo try-on: posing the Doll while the Wrap still works
 
-Context: the Doll prototype (`src/doll/`) loads the MakeHuman base mesh as static geometry in its default A-pose, applies one Catmull-Clark step, and lays a Design on the skin with the Wrap (`src/doll/wrap.ts`), a CPU discrete exponential map over vertex positions and normals. The Decal (`DecalGeometry`) is the fallback. Some skin is hard to see or folded in the A-pose: the inner upper arm, the armpit and ribs, the inner thigh.
+Context: the Doll prototype (`src/try-on/`) loads the MakeHuman base mesh as static geometry in its default A-pose, applies one Catmull-Clark step, and lays a Design on the skin with the Wrap (`src/try-on/wrap.ts`), a CPU discrete exponential map over vertex positions and normals. Some skin is hard to see or folded in the A-pose: the inner upper arm, the armpit and ribs, the inner thigh.
 
 Question (GEM-477): can the Doll be posed on the baseline iPhone SE (2nd generation, A13) while the Wrap keeps working, and does pose belong in v1, later, or never?
 
@@ -39,13 +39,13 @@ The MakeHuman repo ships only the default rig: `makehuman/data/rigs/default.mhsk
 - `default`: 1 to 8 bones per body vertex. Cutting to 4 drops up to 30% of a vertex's weight, so it does not fit a 4-influence skin without visible change.
 - All 19,158 OBJ vertices are weighted, including the `joint-*` helper cubes. A posed joint position can therefore be skinned like any vertex.
 
-**Rig format.** Each bone has `parent`, `roll`, and a `head` and `tail`. In `game_engine`, 105 of the 106 ends use `"strategy": "CUBE"` with a `cube_name` such as `joint-l-elbow`: the joint sits at the centre of that helper cube in `base.obj`. `src/doll/body.ts` already computes those centres as `Body.joints`. The arm chain is `spine_03` > `clavicle_l` > `upperarm_l` > `lowerarm_l` > `hand_l`; the leg chain is `pelvis` > `thigh_l` > `calf_l` > `foot_l`. The `game_engine` rig has no twist bones. The `default` rig splits each limb segment in two (`upperarm01.L`, `upperarm02.L`, and so on).
+**Rig format.** Each bone has `parent`, `roll`, and a `head` and `tail`. In `game_engine`, 105 of the 106 ends use `"strategy": "CUBE"` with a `cube_name` such as `joint-l-elbow`: the joint sits at the centre of that helper cube in `base.obj`. `src/try-on/body.ts` already computes those centres as `Body.joints`. The arm chain is `spine_03` > `clavicle_l` > `upperarm_l` > `lowerarm_l` > `hand_l`; the leg chain is `pelvis` > `thigh_l` > `calf_l` > `foot_l`. The `game_engine` rig has no twist bones. The `default` rig splits each limb segment in two (`upperarm01.L`, `upperarm02.L`, and so on).
 
 **Recommended rig: `game_engine`.** It fits 4 influences per vertex, has 53 bones, and its joints are all ones `body.ts` already reads.
 
 **How it reaches the browser.** Two routes:
 
-1. **Direct (recommended).** Add the two JSON files to `scripts/fetch-assets.mjs`, the same way `base.obj` is fetched. A build step packs the weights into two typed arrays, 4 bone indices and 4 weights per body vertex. That is about 107 KB at one byte each **(estimate)**. No Blender is involved, and the vertex order stays the one the Wrap's adjacency is built on. One trap: `loadBody` re-indexes body vertices in order of first appearance in the faces (`local()` in `body.ts`), so weights must go through the same remap.
+1. **Direct (recommended).** Download the two JSON files in `scripts/build-bodies.ts`, the same way it downloads `base.obj`. A build step packs the weights into two typed arrays, 4 bone indices and 4 weights per body vertex. That is about 107 KB at one byte each **(estimate)**. No Blender is involved, and the vertex order stays the one the Wrap's adjacency is built on. The body's vertices are a prefix of the OBJ's, so the weights index the shipped vertices directly.
 2. **Blender + MPFB2 to GLB.** Add the rig in MPFB2 and export glTF. three.js `GLTFLoader` maps `JOINTS_0` and `WEIGHTS_0` to `skinIndex` and `skinWeight` (`GLTFLoader.js:2339`), and has no mapping for `JOINTS_1`, so 4 influences is the limit there too. The exporter may split vertices along UV seams and normals **(unverified for this mesh)**, which would break the welded adjacency the Wrap walks. This route replaces the OBJ pipeline and is more work for no gain.
 
 MPFB2 ships only T-pose files under `src/mpfb/data/poses/`. There is no CC0 library of preset poses to reuse; poses must be authored.
@@ -80,9 +80,9 @@ A rest-pose bake reproduces the cage to within 3e-8 m, which checks the matrices
 
 ## 3. A placed Design through a pose change
 
-**Placement.** `Placement` in `src/doll/scene.ts` stores a world-space `point`, the `face` (three body vertex indices), `width`, `angle` and `opacity`. Vertex indices survive a bake. The world point does not. Store the point as barycentric weights on `face` and recompute it from the posed positions. The up direction comes from two joints of the Body part (`Part.from`, `Part.to`); skin those joints with the same bone matrices and derive `up` from the posed joints. `angle` is relative to that up and needs no change. So "same triangle, same up direction" holds.
+**Anchor.** A Decal's `anchor` in `src/try-on/decals.ts` is a `triangle` with barycentric `weights`, so it survives a bake: recompute the point from the posed positions. Its `up` is a world-space vector fixed when the Decal is placed; a bake must turn it with the bone matrices at the anchor. `angle` is relative to that up and needs no change. So "same triangle, same up direction" holds.
 
-**Wrap.** The Wrap's result is one UV pair per body vertex on a mesh that shares the body's position and normal attributes (`wrapGeometry` in `scene.ts`). After a bake those attributes hold the posed skin, and the UVs are still attached to the same vertices. The Design follows the skin with no recompute, and stretches where the skin stretches, as ink does. Re-running the Wrap in the new pose would instead re-lay the Design at its nominal size, so it would slide over the skin away from its centre. That is wrong for a tattoo.
+**Wrap.** The Wrap's result is one UV pair per body vertex on a mesh that shares the body's position and normal attributes (`overlayGeometry` in `decals.ts`). After a bake those attributes hold the posed skin, and the UVs are still attached to the same vertices. The Design follows the skin with no recompute, and stretches where the skin stretches, as ink does. Re-running the Wrap in the new pose would instead re-lay the Design at its nominal size, so it would slide over the skin away from its centre. That is wrong for a tattoo.
 
 This leaves one choice for a prototype to settle: in which pose a Wrap is computed. Always using the rest pose makes a Design look the same however it was placed, but the rest pose is where the armpit and groin are folded. Using the pose at placement time lays the Design on open skin, at the cost of pose-dependent results.
 

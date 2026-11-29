@@ -8,8 +8,8 @@ const TAP_DISTANCE = 8
 /** A press held longer than this, in milliseconds, is not a tap. */
 const TAP_TIME = 350
 /** Of the Decal's size when it was placed. */
-export const MIN_SCALE = 0.25
-export const MAX_SCALE = 5
+const MIN_SCALE = 0.25
+const MAX_SCALE = 5
 /** A Decal never fades out entirely, so it cannot vanish while still on the Doll. */
 export const MIN_OPACITY = 0.1
 /** Scale per wheel pixel, as an exponent. */
@@ -59,11 +59,11 @@ interface Touch {
   /** The first pointer has gone further than a tap allows. */
   moved: boolean
   /** Two pointers and the owner as they were when the pinch began. */
-  pinch: { ids: [number, number]; distance: number; angle: number; from: Transform } | null
+  pinch: { ids: [number, number]; start: Span; from: Transform } | null
 }
 
-const PLACED: Transform = { scale: 1, angle: 0 }
-const UNFLIPPED: Flip = { x: false, y: false }
+export const PLACED: Transform = { scale: 1, angle: 0 }
+export const UNFLIPPED: Flip = { x: false, y: false }
 
 function clampScale(scale: number) {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
@@ -75,8 +75,22 @@ function wrapAngle(angle: number) {
   return angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI))
 }
 
-function span(p: Point, q: Point) {
+interface Span {
+  distance: number
+  angle: number
+}
+
+function span(p: Point, q: Point): Span {
   return { distance: Math.hypot(q.x - p.x, q.y - p.y), angle: Math.atan2(q.y - p.y, q.x - p.x) }
+}
+
+/** A Transform carried from `from` by the change from one span to another, as a pinch carries it. */
+function carried(from: Transform, start: Span, now: Span): Transform {
+  return {
+    scale: (from.scale * now.distance) / Math.max(1, start.distance),
+    // Screen angles grow clockwise, as y points down; the Transform's grow counter-clockwise.
+    angle: from.angle - (now.angle - start.angle),
+  }
 }
 
 /** What the core asks of the renderer once it is `ready`. */
@@ -124,6 +138,8 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
   let touch: Touch | null = null
   /** A Safari trackpad pinch, which reports its own scale and turn, and the Decal it carries as it was when the pinch began. */
   let gesture: { owner: string; from: Transform } | null = null
+  /** A drag on the selection box's grip, round the box's centre, and the Decal it carries as it was when the drag began. */
+  let grip: { owner: string; centre: Point; start: Span; from: Transform } | null = null
 
   function update(next: Partial<TryOnSnapshot>) {
     if (disposed) return
@@ -193,7 +209,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     const [first, second] = of.pointers.values()
     if (second) {
       of.moved = true
-      of.pinch = { ids: [first.id, second.id], ...span(first, second), from: transformOf(of.owner) }
+      of.pinch = { ids: [first.id, second.id], start: span(first, second), from: transformOf(of.owner) }
     } else {
       of.pinch = null
       renderer!.grab(of.owner, { x: first.x, y: first.y })
@@ -216,7 +232,8 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     }
     update({ decals: snapshot.decals.filter((decal) => decal.id !== id), full: false })
     if (renderer) renderer.removeDecal(id)
-    else for (const key of ['decal', 'transform', 'flip', 'opacity', 'ink']) queue.delete(`${key} ${id}`)
+    // A Decal's commands are keyed `<command> <id>`.
+    else for (const key of queue.keys()) if (key.endsWith(` ${id}`)) queue.delete(key)
   }
 
   function send(key: string, command: (to: Renderer<Anchor>) => void) {
@@ -341,11 +358,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
       const { pinch } = touch
       if (pinch?.ids.includes(pointer.id)) {
         const now = span(touch.pointers.get(pinch.ids[0])!, touch.pointers.get(pinch.ids[1])!)
-        transformTo(touch.owner, {
-          scale: pinch.from.scale * (now.distance / pinch.distance),
-          // Screen angles grow clockwise, as y points down.
-          angle: pinch.from.angle - (now.angle - pinch.angle),
-        })
+        transformTo(touch.owner, carried(pinch.from, pinch.start, now))
         return true
       }
       if (touch.moved && touch.pointers.size === 1 && skin) renderer!.moveDecal(touch.owner, skin)
@@ -381,6 +394,18 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     },
     gestureEnd() {
       gesture = null
+    },
+    /** A drag from `at` round `centre` scales and turns the Decal as a pinch would with one finger held at `centre`. */
+    gripStart(id: string, centre: Point, at: Point) {
+      if (disposed || placement(id) < 0) return
+      grip = { owner: id, centre, start: span(centre, at), from: transformOf(id) }
+    },
+    gripMove(at: Point) {
+      if (disposed || !grip || placement(grip.owner) < 0) return
+      transformTo(grip.owner, carried(grip.from, grip.start, span(grip.centre, at)))
+    },
+    gripEnd() {
+      grip = null
     },
     /** The renderer shows the first body; queued commands go to it in the order they were sent. */
     ready(ready: Renderer<Anchor>) {

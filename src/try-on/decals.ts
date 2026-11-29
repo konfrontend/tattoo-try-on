@@ -3,6 +3,7 @@ import { luminance, mix, output, texture as sample, toneMapping, toneMappingExpo
 import { wrap } from './wrap'
 import type { Wrap } from './wrap'
 import type { Body } from './body'
+import { PLACED, UNFLIPPED } from './core'
 import type { Point, Transform } from './core'
 import type { Design, Flip, Ink } from '.'
 
@@ -246,8 +247,8 @@ export function createDecals(scene: THREE.Scene) {
         up: up.clone().normalize(),
         width: aspect > 1 ? LONG_EDGE / aspect : LONG_EDGE,
         height: aspect > 1 ? LONG_EDGE : LONG_EDGE * aspect,
-        transform: { scale: 1, angle: 0 },
-        flip: { x: false, y: false },
+        transform: PLACED,
+        flip: UNFLIPPED,
         inner,
         alpha,
         wrap: null,
