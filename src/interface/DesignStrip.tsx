@@ -67,7 +67,8 @@ export function DesignStrip({
       {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. */}
       <div className="flex size-full gap-gap overflow-auto p-edge [scrollbar-width:none] wide:grid wide:grid-cols-2 wide:content-start">
         <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile grid place-items-center bg-accent font-sign text-sign" onClick={() => input.current?.click()}>
-          +
+          {/* U+FE0E keeps iOS from drawing the glyph as emoji. */}
+          {'\u27E1\uFE0E'}
         </button>
         <input
           ref={input}

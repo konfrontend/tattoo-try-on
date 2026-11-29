@@ -1,7 +1,7 @@
 import type { GestureMode } from '../try-on'
 
 // U+FE0E keeps iOS from drawing the glyph as emoji.
-const MOVE = '\u2725\uFE0E'
+const LOCK = '\u25C8\uFE0E'
 
 export function GestureModeToggle({ mode, disabled, onMode }: { mode: GestureMode; disabled: boolean; onMode: (mode: GestureMode) => void }) {
   return (
@@ -12,7 +12,7 @@ export function GestureModeToggle({ mode, disabled, onMode }: { mode: GestureMod
       onClick={() => onMode(mode === 'locked' ? 'free' : 'locked')}
       className="sl-button px-0 font-sign text-sign"
     >
-      {MOVE}
+      {LOCK}
     </button>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
 import { BodyPanel } from './BodyPanel'
@@ -6,7 +7,6 @@ import { color } from './color'
 import type { Color } from './color'
 import { ColorPicker, ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
-import { FlipButtons } from './FlipButtons'
 import { GestureModeToggle } from './GestureModeToggle'
 import { InkWidget } from './InkWidget'
 import { PartPanel } from './PartPanel'
@@ -15,8 +15,9 @@ import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
 import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
-import { TransformPanel } from './TransformPanel'
+import { SelectionBox } from './SelectionBox'
 import { useTryOn } from './useTryOn'
+import { useWide } from './useWide'
 import './look.css'
 
 /** The middle skin swatch, so no tone is presented as the default person. */
@@ -45,24 +46,19 @@ export function App() {
   const [partOpen, setPartOpen] = useState(false)
   /** The Ink colour last picked for each Decal, by id; the snapshot keeps only its hex, which loses the hue of a grey. */
   const [inks, setInks] = useState<Record<string, Color>>({})
-  const selection = useRef<HTMLDivElement>(null)
+  const placeSelection = useRef<((box: Box | null) => void) | null>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
     bodyType: START_BODY_TYPE,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
     background: START_BACKGROUND.hex,
-    // Written to the element, not to state: the box changes on every frame of a drag or an orbit.
-    onSelectionBox(box) {
-      const frame = selection.current
-      if (!frame) return
-      frame.hidden = box === null
-      if (box) Object.assign(frame.style, { translate: `${box.x}px ${box.y}px`, width: `${box.width}px`, height: `${box.height}px` })
-    },
+    onSelectionBox: (box) => placeSelection.current?.(box),
   })
   const unsupported = snapshot.status === 'unsupported'
   const ready = snapshot.status === 'ready'
   const shown = useSyncExternalStore(designs.subscribe, designs.getSnapshot)
+  const wide = useWide()
 
   useEffect(() => {
     document.documentElement.dataset.accent = accent
@@ -102,27 +98,52 @@ export function App() {
     </button>
   )
 
+  const accentPicker = <AccentPicker accent={accent} onAccent={setAccent} />
+
+  const body = (
+    <ToolPopover label="body" side="top" align={wide ? 'start' : 'end'}>
+      <BodyPanel
+        bodyTypes={dollSet.bodyTypes}
+        bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+        onBodyType={(id) => tryOn?.setBodyType(id)}
+        tone={tone}
+        onTone={(next) => {
+          setTone(next)
+          tryOn?.setSkinTone(next.hex)
+        }}
+        skinTexture={snapshot.skinTexture}
+        onSkinTexture={(on) => tryOn?.setSkinTexture(on)}
+      />
+    </ToolPopover>
+  )
+
   return (
     <>
       <main
         hidden={unsupported}
         className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
       >
-        <div className="hidden grid-rows-[auto_minmax(0,1fr)] border-r-line border-black wide:grid">
-          <div className="grid justify-items-start border-b-line border-black p-edge">{printButton}</div>
-          <div className="grain" />
-        </div>
+        {wide && (
+          <div className="grid grid-rows-[auto_minmax(0,1fr)] border-r-line border-black">
+            <div className="grid justify-items-start gap-gap border-b-line border-black p-edge">
+              {printButton}
+              <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="bottom" align="start" inverse>
+                {accentPicker}
+              </ToolPopover>
+            </div>
+            <div className="grain" />
+          </div>
+        )}
         {/* Full-bleed until wide, then a framed window. */}
         <div className="relative min-h-0 overflow-hidden border-black bg-black wide:m-edge wide:border-line">
           <canvas ref={ref} className="block size-full" />
-          {/* The box is the Decal's rectangle; the line is drawn outside it. */}
-          <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent">
-            {selected && (
-              <div className="pointer-events-auto absolute bottom-full left-0 mb-gap flex gap-gap">
-                <FlipButtons flip={selected.flip} onFlip={(axis) => tryOn?.flipDecal(selected.id, axis)} />
-              </div>
-            )}
-          </div>
+          <SelectionBox
+            placeRef={placeSelection}
+            decal={selected}
+            onFlip={(axis) => selected && tryOn?.flipDecal(selected.id, axis)}
+            onDelete={() => selected && tryOn?.removeDecal(selected.id)}
+            onTransform={(transform) => selected && tryOn?.transformDecal(selected.id, transform)}
+          />
           {/* A Body type swap shows it too; the body on screen stays under it until the next one has loaded. */}
           {(snapshot.status === 'loading' || snapshot.nextBodyType) && (
             <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
@@ -138,33 +159,8 @@ export function App() {
               ERROR
             </p>
           )}
-          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-edge flex flex-col gap-gap">
-            <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
-            {snapshot.selectedId && (
-              <button aria-label="delete the selected design" className="sl-button px-0 font-sign text-sign" onClick={() => tryOn?.removeDecal(snapshot.selectedId!)}>
-                {'\u2715\uFE0E'}
-              </button>
-            )}
-          </div>
-          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge">
-            <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="bottom" align="start" inverse>
-              <AccentPicker accent={accent} onAccent={setAccent} />
-            </ToolPopover>
-          </div>
-          {selected && (
-            <div className="absolute bottom-edge left-edge flex flex-col items-start gap-gap">
-              {/* When wide, it heads the Design column. */}
-              <div className="wide:hidden">{inkWidget}</div>
-              {/* Touch scales and turns a Decal with two fingers; a mouse or trackpad gets the sliders. */}
-              <div className="hidden pointer-fine:block">
-                <TransformPanel transform={selected.transform} onTransform={(transform) => tryOn?.transformDecal(selected.id, transform)} />
-              </div>
-            </div>
-          )}
-          <div className="absolute right-edge bottom-edge flex flex-col items-stretch gap-gap">
-            {/* When wide, print is in the left column. */}
-            <div className="grid wide:hidden">{printButton}</div>
-            <ToolPopover label={<ColorSample color={background} />} name="background" side="top">
+          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge flex gap-gap">
+            <ToolPopover label={<ColorSample color={background} />} name="background" side="bottom" align="start">
               <ColorPicker
                 color={background}
                 onColor={(next) => {
@@ -173,21 +169,19 @@ export function App() {
                 }}
               />
             </ToolPopover>
-            <ToolPopover label="body" side="top">
-              <BodyPanel
-                bodyTypes={dollSet.bodyTypes}
-                bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
-                onBodyType={(id) => tryOn?.setBodyType(id)}
-                tone={tone}
-                onTone={(next) => {
-                  setTone(next)
-                  tryOn?.setSkinTone(next.hex)
-                }}
-                skinTexture={snapshot.skinTexture}
-                onSkinTexture={(on) => tryOn?.setSkinTexture(on)}
-              />
-            </ToolPopover>
-            <ToolPopover label="part" side="top" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="h-72 w-72">
+            {/* When wide, print and the Accent are in the spine. */}
+            {!wide && (
+              <ToolPopover label="more" side="bottom" align="start">
+                <div className="grid justify-items-stretch gap-edge">
+                  {printButton}
+                  {accentPicker}
+                </div>
+              </ToolPopover>
+            )}
+          </div>
+          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
+            <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
+            <ToolPopover label="part" side="bottom" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="h-72 w-72">
               <PartPanel
                 paperDoll={paperDoll}
                 bodyPart={snapshot.bodyPart}
@@ -200,9 +194,12 @@ export function App() {
               />
             </ToolPopover>
           </div>
+          {/* Body sits on the side away from the Ink widget, which heads the Design column when wide. */}
+          <div className="absolute bottom-edge left-edge">{wide ? body : inkWidget}</div>
+          {!wide && <div className="absolute right-edge bottom-edge">{body}</div>}
         </div>
         <div className="flex min-h-0 min-w-0 flex-col *:last:min-h-0 *:last:flex-1">
-          {inkWidget && <div className="hidden border-b-line border-l-line border-black bg-accent p-edge wide:block">{inkWidget}</div>}
+          {wide && inkWidget && <div className="border-b-line border-l-line border-black bg-accent p-edge">{inkWidget}</div>}
           <DesignStrip
             designs={shown}
             disabled={!ready}
