@@ -42,8 +42,10 @@ const LIGHTNESS_RANGE = 0.03
 /** Metres per pixel on the skin here. */
 const footprint = length(fwidth(positionView))
 
-/** 1 while detail of this size covers a few pixels, fading to 0 before it would shimmer. */
-const resolved = (size: number) => float(1).sub(smoothstep(size * 0.35, size * 0.7, footprint))
+/** 1 while a feature is at least this many pixels wide, fading to 0 by half that, before it would shimmer. */
+const SHARP = 1.25
+
+const resolved = (pixels: Node<'float'>) => smoothstep(SHARP / 2, SHARP, pixels)
 
 /** In metres, 0 or below; from Doll-space position, so the skin needs no texture coordinates. */
 const height = Fn(() => {
@@ -51,14 +53,19 @@ const height = Fn(() => {
   const pores = smoothstep(0, PORE_RADIUS, mx_worley_noise_float(p.div(PORE_SPACING)))
     .sub(1)
     .mul(PORE_DEPTH)
-    .mul(resolved(PORE_SPACING))
+    .mul(resolved(float(2 * PORE_RADIUS * PORE_SPACING).div(footprint)))
   // Grooves along the zero crossings of two noises, stretched across each other, cross into the skin's fine network.
-  const groove = (q: Node<'vec3'>) => smoothstep(0, LINE_WIDTH, abs(mx_noise_float(q))).sub(1)
+  // A groove's width on screen is measured from the noise's own change per pixel, which the stretch and the view angle both set.
+  const groove = (q: Node<'vec3'>) => {
+    const n = mx_noise_float(q)
+    return smoothstep(0, LINE_WIDTH, abs(n))
+      .sub(1)
+      .mul(resolved(float(2 * LINE_WIDTH).div(fwidth(n))))
+  }
   // The offset keeps the two noises from lining up.
   const lines = groove(p.mul(vec3(1, 2.2, 1)).div(LINE_SPACING))
     .add(groove(p.mul(vec3(2.2, 1, 1.6)).div(LINE_SPACING).add(17.3)))
     .mul(LINE_DEPTH / 2)
-    .mul(resolved(LINE_SPACING))
   return pores.add(lines)
 })
 
