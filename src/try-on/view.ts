@@ -4,8 +4,9 @@ import { acceleratedRaycast } from 'three-mesh-bvh'
 import type { MeshBVH } from 'three-mesh-bvh'
 import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
-import { createDecals, SKIN } from './decals'
+import { createDecals, skinMaterial } from './decals'
 import { print } from './print'
+import { applySkinTexture } from './skin-texture'
 import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
@@ -57,20 +58,21 @@ interface GestureEvent extends UIEvent {
 }
 
 export interface ViewOptions {
+  /** An sRGB hex. */
   background: string
   /** The selected Decal's box on the canvas after each draw; null with none selected. */
   onSelectionBox?: (box: Box | null) => void
   input: Input
 }
 
-export async function createView(canvas: HTMLCanvasElement, { background, onSelectionBox, input }: ViewOptions) {
+export async function createView(canvas: HTMLCanvasElement, { background: backgroundHex, onSelectionBox, input }: ViewOptions) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-  renderer.toneMapping = THREE.NeutralToneMapping
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(background)
+  const background = new THREE.Color(backgroundHex)
+  scene.background = background
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20)
   scene.add(camera)
   scene.add(new THREE.HemisphereLight('#ffffff', '#8d7b6d', 1.6))
@@ -79,7 +81,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
   key.position.set(-0.6, 0.8, 0.3)
   camera.add(key)
 
-  const skin = new THREE.MeshStandardMaterial(SKIN)
+  const skin = skinMaterial()
   const mesh = new THREE.Mesh(undefined, skin)
   mesh.raycast = acceleratedRaycast
   scene.add(mesh)
@@ -446,6 +448,14 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
     /** An sRGB hex. */
     setSkinTone(hex: string) {
       skin.color.set(hex)
+      draw()
+    },
+    setSkinTexture(on: boolean) {
+      applySkinTexture(skin, on)
+      draw()
+    },
+    setBackground(hex: string) {
+      background.set(hex)
       draw()
     },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */

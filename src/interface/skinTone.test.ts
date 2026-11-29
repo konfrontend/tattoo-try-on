@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { skinTone } from './skinTone'
+import { SKIN_TONE_SWATCHES, skinTone } from './skinTone'
 
 /** sRGB hex to OKLab, with Björn Ottosson's matrices. */
 function hexToOklab(hex: string) {
@@ -24,11 +24,9 @@ function cssToOklab(css: string) {
 
 const grid = Array.from({ length: 41 }, (_, i) => i / 40)
 
-test('gives the swatch hexes along the middle undertone', () => {
-  // Computed in docs/research/tattoo-try-on-skin-tone-picker.md (branch research/skin-tone-picker).
-  const hexes = [0, 0.25, 0.5, 0.75, 1].map((depth) => skinTone(depth, 0.5).hex)
-
-  expect(hexes).toEqual(['#f6e0cd', '#d1aa89', '#a27a56', '#6d5036', '#372b21'])
+test('gives white, the five skin swatches and black', () => {
+  // The five were computed in docs/research/tattoo-try-on-skin-tone-picker.md (branch research/skin-tone-picker).
+  expect(SKIN_TONE_SWATCHES.map(({ tone }) => tone.hex)).toEqual(['#ffffff', '#f6e0cd', '#d1aa89', '#a27a56', '#6d5036', '#372b21', '#000000'])
 })
 
 test('keeps every pad position inside sRGB, so the hex is the colour the pad shows', () => {
@@ -36,9 +34,9 @@ test('keeps every pad position inside sRGB, so the hex is the colour the pad sho
     for (const undertone of grid) {
       const { hex, css } = skinTone(depth, undertone)
       const shown = cssToOklab(css)
-      // More than 8-bit rounding: the hex was clipped to sRGB.
+      // More than 8-bit rounding: the hex was clipped to sRGB. Near black one 8-bit step is far wider in OKLab.
       const distance = Math.hypot(...hexToOklab(hex).map((x, i) => x - shown[i]))
-      expect(distance, `${css} as ${hex}`).toBeLessThan(0.004)
+      expect(distance, `${css} as ${hex}`).toBeLessThan(shown[0] < 0.15 ? 0.04 : 0.004)
     }
   }
 })

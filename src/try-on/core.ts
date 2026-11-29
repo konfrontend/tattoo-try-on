@@ -1,6 +1,6 @@
 import type { Design, GestureMode, Side, TryOnSnapshot } from '.'
 
-type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart'>
+type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart' | 'background'>
 
 const MAX_DECALS = 10
 /** A press that moves further than this, in CSS pixels, is not a tap. */
@@ -81,7 +81,9 @@ export interface Renderer<Anchor = unknown> {
   /** Starts loading the Body type; the handle reports back with `showBodyType` or `dropBodyType`. */
   setBodyType(id: string): void
   setSkinTone(hex: string): void
+  setSkinTexture(on: boolean): void
   setBodyPart(bodyPart: TryOnSnapshot['bodyPart']): void
+  setBackground(hex: string): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
   /** The Decal whose box is reported, or none. */
@@ -102,8 +104,8 @@ export interface Renderer<Anchor = unknown> {
  * The renderer-free rules of the Try-on: the snapshot, the Decal list and its limit, the queue before `ready`,
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
-export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, bodyPart, decals: [], full: false, selectedId: null, mode: 'free' }
+export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, background }: Start) {
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, decals: [], full: false, selectedId: null, mode: 'free' }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined
@@ -231,6 +233,16 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       if (disposed) return
       update({ skinTone: hex })
       send('skinTone', (to) => to.setSkinTone(hex))
+    },
+    setSkinTexture(on: boolean) {
+      if (disposed) return
+      update({ skinTexture: on })
+      send('skinTexture', (to) => to.setSkinTexture(on))
+    },
+    setBackground(hex: string) {
+      if (disposed) return
+      update({ background: hex })
+      send('background', (to) => to.setBackground(hex))
     },
     setMode(mode: GestureMode) {
       if (disposed) return

@@ -1,10 +1,14 @@
-/** OKLCH (lightness, chroma) knots: skin chroma peaks at mid lightness and falls toward both ends. */
+import { clamp, linearSrgb, toHex } from './oklch'
+
+/** OKLCH (lightness, chroma) knots: skin chroma peaks at mid lightness and falls to none at pure black and pure white. */
 const CHROMA: [number, number][] = [
+  [0, 0],
   [0.3, 0.025],
   [0.45, 0.055],
   [0.62, 0.072],
   [0.8, 0.062],
   [0.92, 0.035],
+  [1, 0],
 ]
 
 function chromaAt(lightness: number) {
@@ -14,37 +18,27 @@ function chromaAt(lightness: number) {
   return c0 + ((c1 - c0) * (lightness - l0)) / (l1 - l0)
 }
 
-/** OKLCH to OKLab to linear sRGB, with Björn Ottosson's matrices, then sRGB-encoded bytes. */
-function srgbBytes(L: number, C: number, hue: number) {
-  const a = C * Math.cos((hue * Math.PI) / 180)
-  const b = C * Math.sin((hue * Math.PI) / 180)
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ]
-  return linear.map((x) => {
-    const encoded = x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055
-    return Math.round(Math.min(1, Math.max(0, encoded)) * 255)
-  })
-}
-
-const clamp = (x: number) => Math.min(1, Math.max(0, x))
-
-/** A point on the Skin tone pad, clamped to it. `depth` runs 0 light to 1 deep, `undertone` 0 rosy to 1 golden. */
+/** A point on the Skin tone pad, clamped to it. `depth` runs 0 pure white to 1 pure black, `undertone` 0 rosy to 1 golden. */
 export function skinTone(pickedDepth: number, pickedUndertone: number) {
   const depth = clamp(pickedDepth)
   const undertone = clamp(pickedUndertone)
-  const L = 0.92 - 0.62 * depth
+  const L = 1 - depth
   const hue = 40 + 45 * undertone
   const C = chromaAt(L)
-  const hex = `#${srgbBytes(L, C, hue)
-    .map((x) => x.toString(16).padStart(2, '0'))
-    .join('')}`
-  return { depth, undertone, css: `oklch(${L.toFixed(4)} ${C.toFixed(4)} ${hue.toFixed(2)})`, hex }
+  return { depth, undertone, css: `oklch(${L.toFixed(4)} ${C.toFixed(4)} ${hue.toFixed(2)})`, hex: toHex(linearSrgb(L, C, hue)) }
 }
 
 export type SkinTone = ReturnType<typeof skinTone>
+
+/** Real skin lies between these depths; past them the pad runs on to pure white and pure black. */
+const SKIN_DEPTHS = [0.08, 0.7]
+
+/** White, five skin tones evenly from light to deep along the middle undertone, black. */
+export const SKIN_TONE_SWATCHES = [
+  { label: 'white', tone: skinTone(0, 0.5) },
+  ...[0, 0.25, 0.5, 0.75, 1].map((along, i, skins) => ({
+    label: `skin ${i + 1} of ${skins.length}`,
+    tone: skinTone(SKIN_DEPTHS[0] + (SKIN_DEPTHS[1] - SKIN_DEPTHS[0]) * along, 0.5),
+  })),
+  { label: 'black', tone: skinTone(1, 0.5) },
+]

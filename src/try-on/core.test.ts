@@ -3,7 +3,7 @@ import { createCore } from './core'
 import type { Core, DecalHit, Renderer, Transform } from './core'
 import type { Design } from '.'
 
-const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' } } as const
+const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' }, background: '#000000' } as const
 
 function design(id: string): Design {
   return { id, image: {} as ImageBitmap }
@@ -37,7 +37,9 @@ function recordingRenderer() {
   const renderer: Renderer = {
     setBodyType: (id) => calls.push(['setBodyType', id]),
     setSkinTone: (hex) => calls.push(['setSkinTone', hex]),
+    setSkinTexture: (on) => calls.push(['setSkinTexture', on]),
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
+    setBackground: (hex) => calls.push(['setBackground', hex]),
     addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
     select: (id) => calls.push(['select', id]),
     grab: (id, at) => calls.push(['grab', id, at]),
@@ -66,18 +68,21 @@ test('queues commands before ready, then sends the last of each setting and ever
   const core = createCore(start)
   const { renderer, calls } = recordingRenderer()
 
+  expect(core.getSnapshot().skinTexture).toBe(false)
   core.setSkinTone('#f6e0cd')
+  core.setSkinTexture(true)
   const first = core.addDecal(design('feet'))
   core.setBodyType('male')
   core.setBodyPart('torso', 'back')
   const second = core.addDecal(design('spirals'))
   core.setSkinTone('#372b21')
-  expect(core.getSnapshot()).toMatchObject({ status: 'loading', nextBodyType: 'male', skinTone: '#372b21', bodyPart: { id: 'torso', side: 'back' } })
+  expect(core.getSnapshot()).toMatchObject({ status: 'loading', nextBodyType: 'male', skinTone: '#372b21', skinTexture: true, bodyPart: { id: 'torso', side: 'back' } })
 
   core.ready(renderer)
 
   expect(core.getSnapshot().status).toBe('ready')
   expect(calls).toEqual([
+    ['setSkinTexture', true],
     ['addDecal', first, 'feet'],
     ['setBodyType', 'male'],
     ['setBodyPart', 'torso', 'back'],
