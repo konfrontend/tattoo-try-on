@@ -6,6 +6,7 @@ import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
 import { createDecals, SKIN } from './decals'
 import { print } from './print'
+import { applySkinTexture } from './skin-texture'
 import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
@@ -79,7 +80,7 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
   key.position.set(-0.6, 0.8, 0.3)
   camera.add(key)
 
-  const skin = new THREE.MeshStandardMaterial(SKIN)
+  const skin = new THREE.MeshStandardNodeMaterial(SKIN)
   const mesh = new THREE.Mesh(undefined, skin)
   mesh.raycast = acceleratedRaycast
   scene.add(mesh)
@@ -446,6 +447,10 @@ export async function createView(canvas: HTMLCanvasElement, { background, onSele
     /** An sRGB hex. */
     setSkinTone(hex: string) {
       skin.color.set(hex)
+      draw()
+    },
+    setSkinTexture(on: boolean) {
+      applySkinTexture(skin, on)
       draw()
     },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */

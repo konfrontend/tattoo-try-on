@@ -36,6 +36,10 @@ _Avoid_: Weight, size, fat
 The skin colour of the Doll, which the customer picks freely or from a fixed set of presets. Its range runs past real skin to pure white and pure black, so the skin can be matched to a part of a Design meant to show bare skin.
 _Avoid_: Skin color, complexion
 
+**Skin texture**:
+Pores, fine lines, and slight variation in shine and lightness on the Doll's skin, over the Skin tone. The customer turns it on or off; its strength is fixed. Decals stay smooth.
+_Avoid_: Skin detail, grain
+
 **Body part**:
 One region of the Doll from a fixed list, which the customer picks to frame the camera on it. It does not limit where a Decal can go.
 _Avoid_: Zone, area, placement

@@ -73,6 +73,8 @@ export interface TryOnSnapshot {
   nextBodyType: string | null
   /** An sRGB hex. */
   skinTone: string
+  /** Pores, fine lines and slight variation in shine and lightness on the skin, at a fixed strength; Decals stay smooth. */
+  skinTexture: boolean
   /** The Body part the camera frames, from the Doll set. */
   bodyPart: { id: string; side: Side }
   /** In placement order, which is render order: the last is on top. */
@@ -97,6 +99,8 @@ export interface TryOn {
   subscribe(listener: () => void): () => void
   setBodyType(id: string): void
   setSkinTone(hex: string): void
+  /** Starts off. */
+  setSkinTexture(on: boolean): void
   /** Moves the camera to the Body part, dropping any orbit. */
   setBodyPart(id: string, side: Side): void
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
@@ -158,6 +162,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     core.ready({
       setBodyType: swapBody,
       setSkinTone: (hex) => view!.setSkinTone(hex),
+      setSkinTexture: (on) => view!.setSkinTexture(on),
       setBodyPart: () => frame({ cut: false }),
       addDecal: (id, design) => view!.addDecal(id, design),
       select: (id) => view!.select(id),
@@ -207,6 +212,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, body
     subscribe: core.subscribe,
     setBodyType: core.setBodyType,
     setSkinTone: core.setSkinTone,
+    setSkinTexture: core.setSkinTexture,
     setBodyPart: core.setBodyPart,
     addDecal: core.addDecal,
     transformDecal: core.transformDecal,

@@ -81,6 +81,7 @@ export interface Renderer<Anchor = unknown> {
   /** Starts loading the Body type; the handle reports back with `showBodyType` or `dropBodyType`. */
   setBodyType(id: string): void
   setSkinTone(hex: string): void
+  setSkinTexture(on: boolean): void
   setBodyPart(bodyPart: TryOnSnapshot['bodyPart']): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
@@ -103,7 +104,7 @@ export interface Renderer<Anchor = unknown> {
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
 export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, bodyPart, decals: [], full: false, selectedId: null, mode: 'free' }
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, decals: [], full: false, selectedId: null, mode: 'free' }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined
@@ -231,6 +232,11 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart }: S
       if (disposed) return
       update({ skinTone: hex })
       send('skinTone', (to) => to.setSkinTone(hex))
+    },
+    setSkinTexture(on: boolean) {
+      if (disposed) return
+      update({ skinTexture: on })
+      send('skinTexture', (to) => to.setSkinTexture(on))
     },
     setMode(mode: GestureMode) {
       if (disposed) return
