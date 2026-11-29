@@ -40,6 +40,7 @@ function recordingRenderer() {
     setSkinTexture: (on) => calls.push(['setSkinTexture', on]),
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
     setBackground: (hex) => calls.push(['setBackground', hex]),
+    setSkybox: (id) => calls.push(['setSkybox', id]),
     addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
     select: (id) => calls.push(['select', id]),
     grab: (id, at) => calls.push(['grab', id, at]),
@@ -107,6 +108,57 @@ test('drops a queued Body type change set back to the Body type on screen', () =
 
   expect(core.getSnapshot().nextBodyType).toBeNull()
   expect(calls).toEqual([])
+})
+
+test('a picked Skybox replaces the Background only once the renderer shows it', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  core.ready(renderer)
+
+  core.setSkybox('netherworld')
+  expect(core.getSnapshot()).toMatchObject({ skybox: null, nextSkybox: 'netherworld' })
+  expect(calls).toEqual([['setSkybox', 'netherworld']])
+
+  core.showSkybox('netherworld')
+  expect(core.getSnapshot()).toMatchObject({ skybox: 'netherworld', nextSkybox: null })
+})
+
+test('a Skybox that fails to load leaves the Background as it was', () => {
+  const core = createCore(start)
+  core.ready(recordingRenderer().renderer)
+  core.setSkybox('netherworld')
+  core.showSkybox('netherworld')
+
+  core.setSkybox('empty-space')
+  core.dropSkybox('empty-space')
+
+  expect(core.getSnapshot()).toMatchObject({ skybox: 'netherworld', nextSkybox: null })
+})
+
+test('going back to the solid colour drops a Skybox, shown or still loading', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  core.ready(renderer)
+  core.setSkybox('netherworld')
+  core.showSkybox('netherworld')
+  core.setSkybox('empty-space')
+
+  core.setSkybox(null)
+
+  expect(core.getSnapshot()).toMatchObject({ skybox: null, nextSkybox: null })
+  expect(calls.at(-1)).toEqual(['setSkybox', null])
+})
+
+test('picking the Skybox on screen again drops one still loading', () => {
+  const core = createCore(start)
+  core.ready(recordingRenderer().renderer)
+  core.setSkybox('netherworld')
+  core.showSkybox('netherworld')
+  core.setSkybox('empty-space')
+
+  core.setSkybox('netherworld')
+
+  expect(core.getSnapshot()).toMatchObject({ skybox: 'netherworld', nextSkybox: null })
 })
 
 function readyCore() {

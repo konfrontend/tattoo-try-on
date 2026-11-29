@@ -2,6 +2,7 @@ import type { Body } from './body'
 import { createCore } from './core'
 import type { Transform } from './core'
 import type { Anchor, Box } from './decals'
+import type { LoadedSkybox } from './skybox'
 import type { View } from './view'
 
 export const BUILDS = ['slim', 'regular', 'stout'] as const
@@ -41,6 +42,15 @@ export interface DollSet {
   bodyParts: BodyPart[]
 }
 
+export const SKYBOX_FACES = ['right', 'left', 'up', 'down', 'front', 'back'] as const
+export type SkyboxFace = (typeof SKYBOX_FACES)[number]
+
+export interface Skybox {
+  id: string
+  /** An image URL per face of a cube seen from inside; each is square, with the horizon across the middle of the four sides. */
+  faces: Record<SkyboxFace, string>
+}
+
 export type { Box } from './decals'
 export type { Transform } from './core'
 export { MAX_SCALE, MIN_OPACITY, MIN_SCALE } from './core'
@@ -60,6 +70,8 @@ export interface TryOnOptions {
   onSelectionBox?: (box: Box | null) => void
   /** An sRGB hex. */
   background: string
+  /** The Skyboxes the customer can pick from; none is fetched until it is picked. */
+  skyboxes: Skybox[]
 }
 
 export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
@@ -99,8 +111,12 @@ export interface TryOnSnapshot {
   skinTexture: boolean
   /** The Body part the camera frames, from the Doll set. */
   bodyPart: { id: string; side: Side }
-  /** An sRGB hex. */
+  /** The solid colour of the Background, an sRGB hex; kept while a Skybox shows instead. */
   background: string
+  /** The Skybox on screen, by id; null shows the solid colour. */
+  skybox: string | null
+  /** The Skybox set to replace the Background once it has loaded; null again if it fails to load. */
+  nextSkybox: string | null
   /** In placement order, which is render order: the last is on top. */
   decals: Decal[]
   /** No room for another Decal. */
@@ -131,7 +147,10 @@ export interface TryOn {
   setSkinTexture(on: boolean): void
   /** Moves the camera to the Body part, dropping any orbit. */
   setBodyPart(id: string, side: Side): void
+  /** The solid colour, which shows while no Skybox does. */
   setBackground(hex: string): void
+  /** Null goes back to the solid colour at once; a Skybox shows once it has loaded, and the Background stays as it is meanwhile. */
+  setSkybox(id: string | null): void
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
   addDecal(design: Design): string | null
   /** Scale is held to its range and the angle brought within a half turn. */
@@ -158,7 +177,7 @@ async function canRender(canvas: HTMLCanvasElement) {
   return gl !== null
 }
 
-export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skinTone, bodyPart, onSelectionBox, background }: TryOnOptions): TryOn {
+export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skinTone, bodyPart, onSelectionBox, background, skyboxes }: TryOnOptions): TryOn {
   const core = createCore<Anchor>({ bodyType, skinTone, bodyPart, background })
   let disposed = false
   let view: View | undefined
@@ -200,6 +219,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
       setSkinTexture: (on) => view!.setSkinTexture(on),
       setBodyPart: () => frame({ cut: false }),
       setBackground: (hex) => view!.setBackground(hex),
+      setSkybox: swapSkybox,
       addDecal: (id, design) => view!.addDecal(id, design),
       select: (id) => view!.select(id),
       grab: (id, at) => view!.grab(id, at),
@@ -241,6 +261,23 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     core.showBodyType(id)
   }
 
+  /** As with a body: the Background on screen stays until the Skybox has loaded, and stays if it fails. */
+  async function swapSkybox(id: string | null) {
+    if (id === null) return view!.setSkybox(null)
+    let loaded: LoadedSkybox
+    try {
+      const { loadSkybox } = await import('./skybox')
+      loaded = await loadSkybox(skyboxes.find((skybox) => skybox.id === id)!)
+    } catch (error) {
+      console.error(error)
+      core.dropSkybox(id)
+      return
+    }
+    if (disposed || core.getSnapshot().nextSkybox !== id) return loaded.texture.dispose()
+    view!.setSkybox(loaded)
+    core.showSkybox(id)
+  }
+
   start().catch((error) => {
     console.error(error)
     core.fail('error')
@@ -254,6 +291,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     setSkinTexture: core.setSkinTexture,
     setBodyPart: core.setBodyPart,
     setBackground: core.setBackground,
+    setSkybox: core.setSkybox,
     addDecal: core.addDecal,
     transformDecal: core.transformDecal,
     flipDecal: core.flipDecal,

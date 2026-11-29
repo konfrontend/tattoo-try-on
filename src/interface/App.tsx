@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { dollSet, paperDoll } from '../doll-set'
+import { skyboxes } from '../skyboxes'
+import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
 import type { Color } from './color'
-import { ColorPicker, ColorSample } from './ColorPicker'
+import { ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
 import { GestureModeToggle } from './GestureModeToggle'
 import { InkWidget } from './InkWidget'
@@ -53,6 +55,7 @@ export function App() {
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
     background: START_BACKGROUND.hex,
+    skyboxes,
     onSelectionBox: (box) => placeSelection.current?.(box),
   })
   const unsupported = snapshot.status === 'unsupported'
@@ -144,8 +147,8 @@ export function App() {
             onDelete={() => selected && tryOn?.removeDecal(selected.id)}
             onTransform={(transform) => selected && tryOn?.transformDecal(selected.id, transform)}
           />
-          {/* A Body type swap shows it too; the body on screen stays under it until the next one has loaded. */}
-          {(snapshot.status === 'loading' || snapshot.nextBodyType) && (
+          {/* A Body type or Skybox swap shows it too; what is on screen stays under it until the next one has loaded. */}
+          {(snapshot.status === 'loading' || snapshot.nextBodyType || snapshot.nextSkybox) && (
             <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
               {/* On black, as the Background behind it may be as light as the Accent. */}
               <span className="bg-black p-inset">
@@ -161,7 +164,10 @@ export function App() {
           )}
           <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge flex gap-gap">
             <ToolPopover label={<ColorSample color={background} />} name="background" side="bottom" align="start">
-              <ColorPicker
+              <BackgroundPanel
+                skyboxes={skyboxes}
+                skybox={snapshot.nextSkybox ?? snapshot.skybox}
+                onSkybox={(id) => tryOn?.setSkybox(id)}
                 color={background}
                 onColor={(next) => {
                   setBackground(next)

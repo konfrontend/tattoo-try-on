@@ -77,7 +77,7 @@ What the Doll is seen against: a solid colour by default, or a Skybox. It is par
 _Avoid_: Backdrop, scene, environment
 
 **Skybox**:
-A Background that sets a mood, such as a dungeon, a sunset or a lit car park, made from a photographed place that also lights the Doll the way that place would.
+A Background that sets a mood, such as a clear ocean, a netherworld or empty space, drawn in the style of retro computer graphics. Its sky and ground colours also light the Doll.
 _Avoid_: HDRI, environment map, panorama
 
 **Print**:

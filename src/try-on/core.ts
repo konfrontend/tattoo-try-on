@@ -87,6 +87,8 @@ export interface Renderer<Anchor = unknown> {
   setSkinTexture(on: boolean): void
   setBodyPart(bodyPart: TryOnSnapshot['bodyPart']): void
   setBackground(hex: string): void
+  /** Null shows the solid colour at once; an id starts loading the Skybox, and the handle reports back with `showSkybox` or `dropSkybox`. */
+  setSkybox(id: string | null): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
   /** The Decal whose box is reported, or none. */
@@ -111,7 +113,7 @@ export interface Renderer<Anchor = unknown> {
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
 export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, background }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, decals: [], full: false, selectedId: null, mode: 'free' }
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, skybox: null, nextSkybox: null, decals: [], full: false, selectedId: null, mode: 'free' }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined
@@ -250,6 +252,12 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
       if (disposed) return
       update({ background: hex })
       send('background', (to) => to.setBackground(hex))
+    },
+    setSkybox(id: string | null) {
+      if (disposed) return
+      if (id !== null && id === snapshot.skybox) return update({ nextSkybox: null })
+      update(id === null ? { skybox: null, nextSkybox: null } : { nextSkybox: id })
+      send('skybox', (to) => to.setSkybox(id))
     },
     setMode(mode: GestureMode) {
       if (disposed) return
@@ -393,6 +401,14 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     /** The Body type failed to load; picking it again retries. */
     dropBodyType(id: string) {
       if (snapshot.nextBodyType === id) update({ nextBodyType: null })
+    },
+    /** The Skybox the renderer swapped in. */
+    showSkybox(id: string) {
+      update({ skybox: id, nextSkybox: null })
+    },
+    /** The Skybox failed to load; picking it again retries. */
+    dropSkybox(id: string) {
+      if (snapshot.nextSkybox === id) update({ nextSkybox: null })
     },
     dispose() {
       disposed = true

@@ -7,6 +7,7 @@ import type { AnimationPlaybackControls } from 'motion'
 import { createDecals, skinMaterial } from './decals'
 import { print } from './print'
 import { applySkinTexture } from './skin-texture'
+import type { LoadedSkybox } from './skybox'
 import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
@@ -36,6 +37,10 @@ const WALK_STEP = 0.004
 const WALK_LIMIT = 0.5
 /** A grabbed Decal's point is hidden when the skin seen at its place on screen is further from it than this, in metres. */
 const HIDDEN = 0.01
+/** The fill light on a solid colour. */
+const STUDIO_FILL = { sky: '#ffffff', ground: '#8d7b6d', intensity: 1.6 }
+/** The fill light's strength in a Skybox, whose mean colours are far below white. */
+const SKYBOX_FILL_INTENSITY = 4
 
 /** Where the view sends pointers and the wheel, with the hits it has resolved; true takes them from the camera. */
 export interface Input {
@@ -75,7 +80,9 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
   scene.background = background
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20)
   scene.add(camera)
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8d7b6d', 1.6))
+  const fill = new THREE.HemisphereLight(STUDIO_FILL.sky, STUDIO_FILL.ground, STUDIO_FILL.intensity)
+  scene.add(fill)
+  let skybox: THREE.CubeTexture | null = null
   // The key light rides with the camera, so whichever side is in view is lit.
   const key = new THREE.DirectionalLight('#fff4ea', 2.2)
   key.position.set(-0.6, 0.8, 0.3)
@@ -458,6 +465,16 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
       background.set(hex)
       draw()
     },
+    /** Shows the Skybox and fills the Doll with its sky and ground colours; null goes back to the solid colour and its fill. Owns the texture. */
+    setSkybox(next: LoadedSkybox | null) {
+      skybox?.dispose()
+      skybox = next?.texture ?? null
+      scene.background = skybox ?? background
+      fill.color.set(next?.sky ?? STUDIO_FILL.sky)
+      fill.groundColor.set(next?.ground ?? STUDIO_FILL.ground)
+      fill.intensity = next ? SKYBOX_FILL_INTENSITY : STUDIO_FILL.intensity
+      draw()
+    },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */
     addDecal(id: string, design: Design) {
       decals.add(id, design, aim(), new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion))
@@ -512,6 +529,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
       resizer.disconnect()
       controls.dispose()
       decals.dispose()
+      skybox?.dispose()
       skin.dispose()
       renderer.dispose()
     },
