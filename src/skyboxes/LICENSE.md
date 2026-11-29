@@ -23,16 +23,16 @@ By Screaming Brain Studios (https://screamingbrainstudios.com). One cross image 
 
 | Skybox | File in the set |
 | --- | --- |
-| `cratered-2` | `Cubemap_Cratered_02-512x512.png` |
-| `desert-2` | `Cubemap_Desert_02-512x512.png` |
-| `hazy-1` | `Cubemap_Hazy_01-512x512.png` |
-| `island-2` | `Cubemap_Island_02-512x512.png` |
-| `lush-1` | `Cubemap_Lush_01-512x512.png` |
-| `methane-1` | `Cubemap_Methane_01-512x512.png` |
-| `methane-2` | `Cubemap_Methane_02-512x512.png` |
-| `plains-1` | `Cubemap_Plains_01-512x512.png` |
-| `red-1` | `Cubemap_Red_01-512x512.png` |
-| `red-2` | `Cubemap_Red_02-512x512.png` |
-| `rocky-1` | `Cubemap_Rocky_01-512x512.png` |
-| `temperate-1` | `Cubemap_Temperate_01-512x512.png` |
-| `tropical-1` | `Cubemap_Tropical_01-512x512.png` |
+| `pale-crater` | `Cubemap_Cratered_02-512x512.png` |
+| `desert-sunset` | `Cubemap_Desert_02-512x512.png` |
+| `hazy-peaks` | `Cubemap_Hazy_01-512x512.png` |
+| `dusk-island` | `Cubemap_Island_02-512x512.png` |
+| `green-ridge` | `Cubemap_Lush_01-512x512.png` |
+| `methane-rocks` | `Cubemap_Methane_01-512x512.png` |
+| `methane-lake` | `Cubemap_Methane_02-512x512.png` |
+| `pink-plains` | `Cubemap_Plains_01-512x512.png` |
+| `red-lake` | `Cubemap_Red_01-512x512.png` |
+| `blood-sky` | `Cubemap_Red_02-512x512.png` |
+| `highland` | `Cubemap_Rocky_01-512x512.png` |
+| `mountain-lake` | `Cubemap_Temperate_01-512x512.png` |
+| `turquoise-bay` | `Cubemap_Tropical_01-512x512.png` |
