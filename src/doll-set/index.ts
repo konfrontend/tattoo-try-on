@@ -1,12 +1,13 @@
+import { BUILDS } from '../try-on'
 import type { BodyPart, DollSet } from '../try-on'
-import female from './bodies/female.bin?url'
 import joints from './bodies/joints.json'
-import male from './bodies/male.bin?url'
 import quads from './bodies/quads.bin?url'
 import { mirrorId } from './mirror'
 
 export { paperDoll } from './paper-doll'
 export type { PaperDollDrawing } from './paper-doll'
+
+const meshes = import.meta.glob<string>('./bodies/*-*.bin', { query: '?url', import: 'default', eager: true })
 
 const MIDDLE: BodyPart[] = [
   { id: 'head', joints: ['head', 'head-2'], azimuth: 0, elevation: 0, margin: 0.6 },
@@ -37,9 +38,8 @@ function mirrorToLeft(bodyPart: BodyPart): BodyPart {
 export const dollSet: DollSet = {
   quads,
   joints,
-  bodyTypes: [
-    { id: 'female', mesh: female },
-    { id: 'male', mesh: male },
-  ],
+  bodyTypes: (['female', 'male'] as const).flatMap((sex) =>
+    BUILDS.map((build) => ({ id: `${sex}-${build}`, sex, build, mesh: meshes[`./bodies/${sex}-${build}.bin`] })),
+  ),
   bodyParts: [...MIDDLE, ...RIGHT.map(mirrorToLeft), ...RIGHT],
 }

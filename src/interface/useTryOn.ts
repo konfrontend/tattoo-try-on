@@ -10,7 +10,7 @@ export function useTryOn(options: TryOnOptions) {
   const [initial] = useState(options)
   const [loading] = useState<TryOnSnapshot>(() => ({
     status: 'loading',
-    bodyType: options.dollSet.bodyTypes[0].id,
+    bodyType: options.bodyType,
     nextBodyType: null,
     skinTone: options.skinTone,
     bodyPart: options.bodyPart,

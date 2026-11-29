@@ -17,6 +17,8 @@ import './look.css'
 /** Mid-range, so no tone is presented as the default person. */
 const START_SKIN_TONE = skinTone(0.5, 0.5)
 
+const START_BODY_TYPE = 'female-regular'
+
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
 const designs = createDesigns()
@@ -33,6 +35,7 @@ export function App() {
   const selection = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
+    bodyType: START_BODY_TYPE,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
     background: '#000',

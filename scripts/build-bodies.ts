@@ -19,16 +19,20 @@ const STEP = 0.0001
 
 const RACES = ['african', 'asian', 'caucasian']
 
-const BODY_TYPES: Record<string, Record<string, number>> = {
-  female: {
-    ...Object.fromEntries(RACES.map((race) => [`${race}-female-young`, 1 / 3])),
-    'universal-female-young-averagemuscle-averageweight': 1,
-  },
-  male: {
-    ...Object.fromEntries(RACES.map((race) => [`${race}-male-young`, 1 / 3])),
-    'universal-male-young-averagemuscle-averageweight': 1,
-  },
-}
+/** The universal young target of each Build, at average muscle. */
+const BUILDS = { slim: 'minweight', regular: 'averageweight', stout: 'maxweight' }
+
+const BODY_TYPES: Record<string, Record<string, number>> = Object.fromEntries(
+  ['female', 'male'].flatMap((sex) =>
+    Object.entries(BUILDS).map(([build, target]) => [
+      `${sex}-${build}`,
+      {
+        ...Object.fromEntries(RACES.map((race) => [`${race}-${sex}-young`, 1 / 3])),
+        [`universal-${sex}-young-averagemuscle-${target}`]: 1,
+      },
+    ]),
+  ),
+)
 
 /**
  * Every Body type's nipples are replaced with smooth breast surface, so Prints of the public demo stay clear of

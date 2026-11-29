@@ -4,8 +4,13 @@ import type { Transform } from './core'
 import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
+export const BUILDS = ['slim', 'regular', 'stout'] as const
+export type Build = (typeof BUILDS)[number]
+
 export interface BodyType {
   id: string
+  sex: 'female' | 'male'
+  build: Build
   /** A mesh file from the Body build. */
   mesh: string
 }
@@ -42,6 +47,8 @@ export { MAX_SCALE, MIN_SCALE } from './core'
 
 export interface TryOnOptions {
   dollSet: DollSet
+  /** The first Body type, by id. */
+  bodyType: string
   /** An sRGB hex. */
   skinTone: string
   /** The first view. */
@@ -119,8 +126,8 @@ async function canRender(canvas: HTMLCanvasElement) {
   return gl !== null
 }
 
-export function createTryOn(canvas: HTMLCanvasElement, { dollSet, skinTone, bodyPart, onSelectionBox, background }: TryOnOptions): TryOn {
-  const core = createCore<Anchor>({ bodyType: dollSet.bodyTypes[0].id, skinTone, bodyPart })
+export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skinTone, bodyPart, onSelectionBox, background }: TryOnOptions): TryOn {
+  const core = createCore<Anchor>({ bodyType, skinTone, bodyPart })
   let disposed = false
   let view: View | undefined
   /** One load per Body type, kept so switching back is instant. */
