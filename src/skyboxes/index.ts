@@ -1,12 +1,18 @@
 import { SKYBOX_FACES } from '../try-on'
 import type { Skybox } from '../try-on'
 
-const faces = import.meta.glob<string>('./*/*.webp', { query: '?url', import: 'default', eager: true })
+/** A Skybox with a small picture of it for the Background choice, which shows before any Skybox is fetched. */
+export interface SkyboxChoice extends Skybox {
+  preview: string
+}
+
+const images = import.meta.glob<string>('./*/*.webp', { query: '?url', import: 'default', eager: true })
 
 /** In the order the Background choice lists them, light to dark. Licence: see LICENSE.md. */
 const IDS = ['clear-ocean', 'classic-land', 'apocalypse-ocean', 'sinister-ocean', 'netherworld', 'empty-space']
 
-export const skyboxes: Skybox[] = IDS.map((id) => ({
+export const skyboxes: SkyboxChoice[] = IDS.map((id) => ({
   id,
-  faces: Object.fromEntries(SKYBOX_FACES.map((face) => [face, faces[`./${id}/${face}.webp`]])) as Skybox['faces'],
+  preview: images[`./${id}/preview.webp`],
+  faces: Object.fromEntries(SKYBOX_FACES.map((face) => [face, images[`./${id}/${face}.webp`]])) as Skybox['faces'],
 }))

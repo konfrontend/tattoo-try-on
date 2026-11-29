@@ -1,8 +1,10 @@
-import type { Skybox } from '../try-on'
+import type { SkyboxChoice } from '../skyboxes'
 import type { Color } from './color'
 import { ColorPicker } from './ColorPicker'
 
-/** The Background choice: the solid colour or one Skybox, by name, as a picture of a Skybox would fetch it. The Color picker shows while the colour is chosen. */
+const PREVIEW = 'sl-swatch size-[50px]'
+
+/** The Background choice: the solid colour, then each Skybox, as previews. The Color picker shows while the colour is chosen. */
 export function BackgroundPanel({
   skyboxes,
   skybox,
@@ -10,7 +12,7 @@ export function BackgroundPanel({
   color,
   onColor,
 }: {
-  skyboxes: Skybox[]
+  skyboxes: SkyboxChoice[]
   /** The chosen Skybox, by id; null for the solid colour. */
   skybox: string | null
   onSkybox: (id: string | null) => void
@@ -18,13 +20,25 @@ export function BackgroundPanel({
   onColor: (color: Color) => void
 }) {
   return (
-    <div className="grid gap-edge">
-      <div role="radiogroup" aria-label="background" className="grid gap-gap">
-        {[null, ...skyboxes.map(({ id }) => id)].map((id) => (
-          <button key={id ?? 'color'} role="radio" aria-checked={id === skybox} aria-pressed={id === skybox} className="sl-button justify-items-start" onClick={() => onSkybox(id)}>
-            {id?.replaceAll('-', ' ') ?? 'color'}
-          </button>
-        ))}
+    <div className="grid gap-gap">
+      <div role="radiogroup" aria-label="background" className="grid grid-cols-4 gap-gap">
+        <button role="radio" title="color" aria-label="color" aria-checked={skybox === null} aria-pressed={skybox === null} className={PREVIEW} style={{ background: color.hex }} onClick={() => onSkybox(null)} />
+        {skyboxes.map(({ id, preview }) => {
+          const label = id.replaceAll('-', ' ')
+          return (
+            <button
+              key={id}
+              role="radio"
+              title={label}
+              aria-label={label}
+              aria-checked={id === skybox}
+              aria-pressed={id === skybox}
+              className={PREVIEW}
+              style={{ background: `url(${preview}) center / cover` }}
+              onClick={() => onSkybox(id)}
+            />
+          )
+        })}
       </div>
       {skybox === null && <ColorPicker color={color} onColor={onColor} />}
     </div>

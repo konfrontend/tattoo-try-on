@@ -12,4 +12,4 @@ Every Skybox here is from the **Retro Skyboxes Pack** by Vladislav Zh (https://v
 | `netherworld` | Netherworld |
 | `sinister-ocean` | Sinister Ocean |
 
-The pack's 512×512 PNG faces are re-encoded here as lossless WebP, otherwise unchanged.
+The pack's 512×512 PNG faces are re-encoded here as lossless WebP, otherwise unchanged. Each `preview.webp` is the front face at 100×100.
