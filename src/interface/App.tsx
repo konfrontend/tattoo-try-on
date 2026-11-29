@@ -148,6 +148,8 @@ export function App() {
                   setTone(next)
                   tryOn?.setSkinTone(next.hex)
                 }}
+                skinTexture={snapshot.skinTexture}
+                onSkinTexture={(on) => tryOn?.setSkinTexture(on)}
               />
             </ToolPopover>
             <ToolPopover label="part" side="top" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="h-72 w-72">

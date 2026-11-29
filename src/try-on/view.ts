@@ -6,6 +6,7 @@ import { animate } from 'motion'
 import type { AnimationPlaybackControls } from 'motion'
 import { createDecals, skinMaterial } from './decals'
 import { print } from './print'
+import { applySkinTexture } from './skin-texture'
 import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
 import type { Body } from './body'
@@ -447,6 +448,10 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     /** An sRGB hex. */
     setSkinTone(hex: string) {
       skin.color.set(hex)
+      draw()
+    },
+    setSkinTexture(on: boolean) {
+      applySkinTexture(skin, on)
       draw()
     },
     setBackground(hex: string) {

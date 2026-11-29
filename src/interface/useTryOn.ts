@@ -13,6 +13,7 @@ export function useTryOn(options: TryOnOptions) {
     bodyType: options.dollSet.bodyTypes[0].id,
     nextBodyType: null,
     skinTone: options.skinTone,
+    skinTexture: false,
     bodyPart: options.bodyPart,
     background: options.background,
     decals: [],
