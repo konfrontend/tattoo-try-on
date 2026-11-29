@@ -61,7 +61,7 @@ export function DesignStrip({
   const message = notice ?? (full ? 'limit reached: 10 placed' : uploadsFull ? '5 uploads: remove one first' : null)
 
   return (
-    <div className="relative isolate min-h-0 min-w-0 border-t-line border-ink wide:border-t-0 wide:border-l-line">
+    <div className="relative isolate min-h-0 min-w-0 border-t-line border-black wide:border-t-0 wide:border-l-line">
       {/* Its own layer: `grain` sets image-rendering, which the tiles' images would inherit. */}
       <div className="grain absolute inset-0 -z-10" />
       {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. */}
@@ -88,7 +88,7 @@ export function DesignStrip({
             <button
               aria-label={upload ? `your ${name(id)}` : name(id)}
               disabled={disabled || full}
-              className={`sl-tile ${ink === 'black' ? 'bg-white' : 'bg-ink'}`}
+              className={`sl-tile ${ink === 'black' ? 'bg-white' : 'bg-black'}`}
               onClick={() => onDesign(id)}
             >
               <img src={src} alt="" loading="lazy" draggable={false} className="size-full object-contain" />
@@ -96,7 +96,7 @@ export function DesignStrip({
             {upload && (
               <button
                 aria-label={`remove your ${name(id)}`}
-                className="absolute top-0 right-0 grid size-6 place-items-center border-line border-ink bg-accent font-sign"
+                className="absolute top-0 right-0 grid size-6 place-items-center border-line border-black bg-accent font-sign"
                 onClick={() => onRemove(id, confirm)}
               >
                 {'\u2715\uFE0E'}
@@ -106,14 +106,14 @@ export function DesignStrip({
         ))}
       </div>
       {message && (
-        <p role="status" className="pointer-events-none absolute top-edge left-edge border-line border-ink bg-accent px-edge py-inset">
+        <p role="status" className="pointer-events-none absolute top-edge left-edge border-line border-black bg-accent px-edge py-inset">
           {message}
         </p>
       )}
       <AlertDialog.Root open={asking} onOpenChange={(open) => open || answer(false)}>
         <AlertDialog.Portal>
-          <AlertDialog.Popup className="fixed top-1/2 left-1/2 grid w-[min(20rem,calc(100vw-2*var(--spacing-edge)))] -translate-1/2 gap-edge border-line border-ink bg-accent p-edge shadow-raised outline-none">
-            <AlertDialog.Title className="border-b-line border-ink pb-edge font-normal">remove upload</AlertDialog.Title>
+          <AlertDialog.Popup className="fixed top-1/2 left-1/2 grid w-[min(20rem,calc(100vw-2*var(--spacing-edge)))] -translate-1/2 gap-edge border-line border-black bg-accent p-edge shadow-raised outline-none">
+            <AlertDialog.Title className="border-b-line border-black pb-edge font-normal">remove upload</AlertDialog.Title>
             <AlertDialog.Description>it is placed on the body. removing it takes it off too.</AlertDialog.Description>
             <div className="flex gap-gap">
               <AlertDialog.Close className="sl-button flex-1">keep</AlertDialog.Close>

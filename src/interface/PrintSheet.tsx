@@ -61,11 +61,11 @@ export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: 
           <div className="flex min-h-0 flex-1 items-center justify-center">
             {encoding === 'loading' && (
               <p>
-                LOADING<span className="ml-[0.2ch] inline-block h-[1.1em] w-[1ch] translate-y-[0.2em] animate-blink bg-ink" />
+                LOADING<span className="ml-[0.2ch] inline-block h-[1.1em] w-[1ch] translate-y-[0.2em] animate-blink bg-black" />
               </p>
             )}
             {encoding === 'error' && <p role="alert">ERROR</p>}
-            {ready && <img src={encoding.url} alt="your print" className="max-h-full max-w-full border-line border-ink bg-ink" />}
+            {ready && <img src={encoding.url} alt="your print" className="max-h-full max-w-full border-line border-black bg-black" />}
           </div>
           {ready && (
             <div className="mx-auto flex w-full max-w-80 gap-gap">

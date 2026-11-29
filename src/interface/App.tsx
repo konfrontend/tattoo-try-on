@@ -78,12 +78,12 @@ export function App() {
         hidden={unsupported}
         className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
       >
-        <div className="hidden grid-rows-[auto_minmax(0,1fr)] border-r-line border-ink wide:grid">
-          <div className="grid justify-items-start border-b-line border-ink p-edge">{printButton}</div>
+        <div className="hidden grid-rows-[auto_minmax(0,1fr)] border-r-line border-black wide:grid">
+          <div className="grid justify-items-start border-b-line border-black p-edge">{printButton}</div>
           <div className="grain" />
         </div>
         {/* Full-bleed until wide, then a framed window. */}
-        <div className="relative min-h-0 overflow-hidden border-ink bg-ink wide:m-edge wide:border-line">
+        <div className="relative min-h-0 overflow-hidden border-black bg-black wide:m-edge wide:border-line">
           <canvas ref={ref} className="block size-full" />
           {/* The box is the Decal's rectangle; the line is drawn outside it. */}
           <div ref={selection} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent" />
@@ -160,7 +160,7 @@ export function App() {
         {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>
       {unsupported && (
-        <div role="alert" className="fixed inset-inset grid place-items-center border-line border-ink p-edge text-center">
+        <div role="alert" className="fixed inset-inset grid place-items-center border-line border-black p-edge text-center">
           <p>
             this browser can't show the 3D view.
             <br />

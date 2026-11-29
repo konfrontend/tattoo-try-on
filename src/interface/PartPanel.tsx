@@ -30,14 +30,14 @@ function PaperDoll({ drawing, chosen, onPick }: { drawing: PaperDollDrawing; cho
         >
           <path
             d={outline}
-            className="fill-accent stroke-ink stroke-[1.6] group-hover:fill-white group-focus-visible:stroke-[3] group-aria-pressed:fill-ink"
+            className="fill-accent stroke-black stroke-[1.6] group-hover:fill-white group-focus-visible:stroke-[3] group-aria-pressed:fill-black"
             strokeLinejoin="round"
           />
-          {lines && <path d={lines} className="pointer-events-none fill-none stroke-ink stroke-[0.8] group-aria-pressed:stroke-accent" strokeLinecap="round" />}
+          {lines && <path d={lines} className="pointer-events-none fill-none stroke-black stroke-[0.8] group-aria-pressed:stroke-accent" strokeLinecap="round" />}
         </g>
       ))}
       {drawing.brads.map(([x, y]) => (
-        <circle key={`${x},${y}`} cx={x} cy={y} r={1.8} className="pointer-events-none fill-accent stroke-ink stroke-[0.8]" />
+        <circle key={`${x},${y}`} cx={x} cy={y} r={1.8} className="pointer-events-none fill-accent stroke-black stroke-[0.8]" />
       ))}
     </svg>
   )

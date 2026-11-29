@@ -4,12 +4,17 @@
 /* Sleeve: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. Names and values as it gives them. */
 @theme {
   --color-*: initial;
-  --color-ink: #000;
+  --color-black: #000;
   --color-white: #fff;
-  /* Each original mixed with white until black text on it reaches APCA Lc 75. */
-  --color-teal-blue: #b5cfd0;
+  /* Each original mixed with white until black text on it reaches APCA Lc 75; an Accent already past it is unmixed. */
+  /* Pantone 17-5024 TCX Teal Blue. */
+  --color-teal-blue: #a5d2d1;
   --color-yellow-iris: #eee78e;
   --color-hot-pink: #f4bacb;
+  /* Pantone 17-0000 TCX Frost Gray, then to the nearest web-safe grey. */
+  --color-frost-grey: #ccc;
+  /* Pantone 11-0907 TCX Pearled Ivory. */
+  --color-pearled-ivory: #f0dfcc;
 
   --radius-*: initial;
 
@@ -36,8 +41,8 @@
   --spacing-column: 224px;
 
   --shadow-*: initial;
-  --shadow-raised: var(--offset) var(--offset) 0 var(--color-ink);
-  --shadow-lifted: var(--lift) var(--lift) 0 var(--color-ink);
+  --shadow-raised: var(--offset) var(--offset) 0 var(--color-black);
+  --shadow-lifted: var(--lift) var(--lift) 0 var(--color-black);
 
   --breakpoint-*: initial;
   /* From here the spine shows and the Design strip moves to a column beside the canvas. */
@@ -69,6 +74,12 @@
 :root[data-accent='hot-pink'] {
   --accent: var(--color-hot-pink);
 }
+:root[data-accent='frost-grey'] {
+  --accent: var(--color-frost-grey);
+}
+:root[data-accent='pearled-ivory'] {
+  --accent: var(--color-pearled-ivory);
+}
 
 @utility border-line {
   border-width: var(--line);
@@ -90,16 +101,16 @@
   border-right-width: var(--line);
 }
 
-/* Sleeve's Button: Accent paper, ink border and label, raised; selected flips. */
+/* Sleeve's Button: Accent paper, black border and label, raised; selected flips. */
 @utility sl-button {
   display: inline-grid;
   place-items: center;
   min-width: var(--spacing-target);
   min-height: var(--spacing-target);
   padding: 0 var(--spacing-edge);
-  border: var(--line) solid var(--color-ink);
+  border: var(--line) solid var(--color-black);
   background: var(--accent);
-  color: var(--color-ink);
+  color: var(--color-black);
   box-shadow: var(--shadow-raised);
   cursor: pointer;
   &:is(:active, [data-popup-open]):not(:disabled) {
@@ -107,7 +118,7 @@
     box-shadow: none;
   }
   &:is([aria-pressed='true'], [data-checked]) {
-    background: var(--color-ink);
+    background: var(--color-black);
     color: var(--accent);
   }
 }
@@ -118,7 +129,7 @@
   width: var(--spacing-tile);
   height: var(--spacing-tile);
   padding: var(--spacing-inset);
-  border: var(--line) solid var(--color-ink);
+  border: var(--line) solid var(--color-black);
   cursor: pointer;
   &[aria-pressed='true'] {
     translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
@@ -134,7 +145,7 @@
   width: var(--spacing-swatch);
   height: var(--spacing-swatch);
   padding: 0;
-  border: var(--line) solid var(--color-ink);
+  border: var(--line) solid var(--color-black);
   cursor: pointer;
   &[aria-pressed='true'] {
     translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
@@ -146,7 +157,7 @@
   }
 }
 
-/* Sleeve's Slider: a line of ink with a swatch-sized square on it; a press anywhere on the line moves the square there. */
+/* Sleeve's Slider: a black line with a swatch-sized square on it; a press anywhere on the line moves the square there. */
 @utility sl-slider-control {
   cursor: pointer;
 }
@@ -167,12 +178,12 @@
 }
 
 @utility sl-slider-face {
-  border: var(--line) solid var(--color-ink);
+  border: var(--line) solid var(--color-black);
   background: var(--accent);
   box-shadow: var(--shadow-raised);
 }
 
-/* Scanner drag: 256 px of 1-bit ink on transparent, at one image pixel per CSS pixel. Never under text. */
+/* Scanner drag: 256 px of 1-bit black on transparent, at one image pixel per CSS pixel. Never under text. */
 @utility grain {
   background: url('./scanner-drag.png') 0 0 / 256px 256px, var(--accent);
   image-rendering: pixelated;
@@ -181,7 +192,7 @@
 @layer base {
   html {
     background: var(--accent);
-    color: var(--color-ink);
+    color: var(--color-black);
     overscroll-behavior: none;
   }
 
@@ -199,7 +210,7 @@
   }
 
   :is(button, a, [role='button'], [tabindex]):focus-visible {
-    outline: var(--line) solid var(--color-ink);
+    outline: var(--line) solid var(--color-black);
     outline-offset: var(--line);
   }
 
@@ -220,7 +231,7 @@
   box-shadow: none;
 }
 .sl-slider-thumb:has(:focus-visible) .sl-slider-face {
-  outline: var(--line) solid var(--color-ink);
+  outline: var(--line) solid var(--color-black);
   outline-offset: var(--line);
 }
 :root:has(.sl-slider-thumb[data-dragging]),

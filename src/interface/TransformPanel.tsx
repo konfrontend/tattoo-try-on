@@ -41,7 +41,7 @@ function SliderRow({
     >
       <Slider.Label>{label}</Slider.Label>
       <Slider.Control className="sl-slider-control flex h-target w-full items-center">
-        <Slider.Track className="h-(--line) w-full bg-ink">
+        <Slider.Track className="h-(--line) w-full bg-black">
           <Slider.Thumb getAriaValueText={(_, thumbValue) => valueText(thumbValue)} onDoubleClick={() => onValue(reset)} className="sl-slider-thumb">
             <span className="sl-slider-face" />
           </Slider.Thumb>
@@ -55,7 +55,7 @@ function SliderRow({
 export function TransformPanel({ transform, onTransform }: { transform: Transform; onTransform: (transform: Transform) => void }) {
   return (
     // The rows are a target tall; the padding is what is left of an edge around the squares.
-    <div className="grid grid-cols-[auto_var(--spacing-column)] gap-x-gap border-line border-ink bg-accent px-edge py-[calc(var(--spacing-edge)-(var(--spacing-target)-var(--spacing-swatch))/2)] shadow-raised">
+    <div className="grid grid-cols-[auto_var(--spacing-column)] gap-x-gap border-line border-black bg-accent px-edge py-[calc(var(--spacing-edge)-(var(--spacing-target)-var(--spacing-swatch))/2)] shadow-raised">
       <SliderRow
         label="scale"
         value={toPosition(transform.scale)}

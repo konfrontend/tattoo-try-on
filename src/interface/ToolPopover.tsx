@@ -35,7 +35,7 @@ export function ToolPopover({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side={side} align={align} sideOffset={12} collisionPadding={16}>
-          <Popover.Popup className={`border-line border-ink bg-accent p-edge shadow-raised outline-none ${className}`}>{children}</Popover.Popup>
+          <Popover.Popup className={`border-line border-black bg-accent p-edge shadow-raised outline-none ${className}`}>{children}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

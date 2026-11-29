@@ -26,7 +26,7 @@ function paintPad(canvas: HTMLCanvasElement | null) {
 }
 
 function Cursor({ style }: { style: CSSProperties }) {
-  return <span className="pointer-events-none absolute size-3 -translate-1/2 border-line border-ink outline outline-accent" style={style} />
+  return <span className="pointer-events-none absolute size-3 -translate-1/2 border-line border-black outline outline-accent" style={style} />
 }
 
 /** Depth down, undertone across. */
@@ -44,7 +44,7 @@ function Pad({ tone, onTone }: { tone: SkinTone; onTone: (tone: SkinTone) => voi
   }
 
   return (
-    <div className="border-line border-ink">
+    <div className="border-line border-black">
       <div
         role="application"
         aria-label="skin tone: arrows change depth and undertone"
