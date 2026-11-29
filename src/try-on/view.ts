@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import { cubeTexture, screenSize, screenUV, uniform, vec3 } from 'three/tsl'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { acceleratedRaycast } from 'three-mesh-bvh'
 import type { MeshBVH } from 'three-mesh-bvh'
@@ -15,6 +16,8 @@ import type { DecalHit, Point, Pointer, Transform } from './core'
 import type { BodyPart, Design, Flip, Side } from '.'
 
 const FOV = 35
+/** The vertical field of view a Skybox is drawn with, in degrees: about one face of its cube down the canvas. */
+const SKY_FOV = 90
 /** Pan keeps the orbit target within the body's bounding box grown by this much, in metres. */
 const PAN_MARGIN = 0.1
 /** The closest zoom shows this much skin across the shorter canvas edge, in metres. */
@@ -355,7 +358,23 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     return gap
   }
 
+  const skyRotation = uniform(new THREE.Matrix3())
+
+  /**
+   * The Skybox as the camera's direction sees it, but through `SKY_FOV`, not the camera's own narrow view,
+   * which would show a small patch of one face blown up.
+   */
+  function skyNode(texture: THREE.CubeTexture) {
+    const tan = Math.tan(THREE.MathUtils.degToRad(SKY_FOV / 2))
+    // screenUV starts at the top left.
+    const ndc = screenUV.mul(2).sub(1)
+    const direction = skyRotation.mul(vec3(ndc.x.mul(tan).mul(screenSize.x.div(screenSize.y)), ndc.y.negate().mul(tan), -1))
+    return cubeTexture(texture, direction.normalize())
+  }
+
   function draw() {
+    camera.updateMatrixWorld()
+    skyRotation.value.setFromMatrix4(camera.matrixWorld)
     renderer.render(scene, camera)
     onSelectionBox?.(decals.selectionBox(toCanvas))
   }
@@ -471,7 +490,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     setSkybox(next: LoadedSkybox | null) {
       skybox?.dispose()
       skybox = next?.texture ?? null
-      scene.background = skybox ?? background
+      scene.backgroundNode = skybox && skyNode(skybox)
       fill.color.set(STUDIO_FILL.sky)
       fill.groundColor.set(STUDIO_FILL.ground)
       if (next) {

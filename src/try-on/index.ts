@@ -2,7 +2,6 @@ import type { Body } from './body'
 import { createCore } from './core'
 import type { Transform } from './core'
 import type { Anchor, Box } from './decals'
-import type { LoadedSkybox } from './skybox'
 import type { View } from './view'
 
 export const BUILDS = ['slim', 'regular', 'stout'] as const
@@ -49,6 +48,8 @@ export interface Skybox {
   id: string
   /** An image URL per face of a cube seen from inside; each is square, with the horizon across the middle of the four sides. */
   faces: Record<SkyboxFace, string>
+  /** The URL of one small image of all six faces, side by side in `SKYBOX_FACES` order; it shows blurred while the faces load. */
+  low: string
 }
 
 export type { Box } from './decals'
@@ -115,7 +116,7 @@ export interface TryOnSnapshot {
   background: string
   /** The Skybox on screen, by id; null shows the solid colour. */
   skybox: string | null
-  /** The Skybox set to replace the Background once it has loaded; null again if it fails to load. */
+  /** The Skybox that is loading: not yet on screen, or on screen blurred and sharpening face by face. Null once it stops, complete or not. */
   nextSkybox: string | null
   /** In placement order, which is render order: the last is on top. */
   decals: Decal[]
@@ -149,7 +150,7 @@ export interface TryOn {
   setBodyPart(id: string, side: Side): void
   /** The solid colour, which shows while no Skybox does. */
   setBackground(hex: string): void
-  /** Null goes back to the solid colour at once; a Skybox shows once it has loaded, and the Background stays as it is meanwhile. */
+  /** Null goes back to the solid colour at once; a Skybox shows blurred as soon as it can, then sharpens as its faces load. */
   setSkybox(id: string | null): void
   /** Places the Design as a Decal at the centre of the view, on top; the Decal's id, or null when full. */
   addDecal(design: Design): string | null
@@ -185,6 +186,10 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
   const bodies = new Map<string, Promise<Body>>()
   let loadBodyType: ((id: string) => Promise<Body>) | undefined
   let shown: Body | undefined
+  /** Counts Background swaps, so a Skybox still loading can tell that another pick has replaced it. */
+  let skyboxTurn = 0
+  /** The Skybox on screen with every face loaded, by id; picking it again has nothing to load. */
+  let complete: string | null = null
 
   async function start() {
     if (!(await canRender(canvas))) return core.fail('unsupported')
@@ -261,21 +266,35 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     core.showBodyType(id)
   }
 
-  /** As with a body: the Background on screen stays until the Skybox has loaded, and stays if it fails. */
+  /**
+   * The Background on screen stays until the Skybox's small faces have loaded, and stays if they fail.
+   * The Skybox then shows blurred and sharpens face by face; a face that fails stays blurred.
+   */
   async function swapSkybox(id: string | null) {
-    if (id === null) return view!.setSkybox(null)
-    let loaded: LoadedSkybox
-    try {
-      const { loadSkybox } = await import('./skybox')
-      loaded = await loadSkybox(skyboxes.find((skybox) => skybox.id === id)!)
-    } catch (error) {
-      console.error(error)
-      core.dropSkybox(id)
-      return
+    const turn = ++skyboxTurn
+    if (id === null) {
+      complete = null
+      return view!.setSkybox(null)
     }
-    if (disposed || core.getSnapshot().nextSkybox !== id) return loaded.texture.dispose()
-    view!.setSkybox(loaded)
+    if (id !== complete) {
+      try {
+        const { revealSkybox } = await import('./skybox')
+        await revealSkybox(skyboxes.find((skybox) => skybox.id === id)!, (loaded) => {
+          if (disposed || turn !== skyboxTurn) return loaded.texture.dispose()
+          complete = null
+          view!.setSkybox(loaded)
+          core.showSkybox(id)
+        })
+      } catch (error) {
+        console.error(error)
+        if (turn === skyboxTurn) core.settleSkybox(id)
+        return
+      }
+      if (disposed || turn !== skyboxTurn) return
+      complete = id
+    }
     core.showSkybox(id)
+    core.settleSkybox(id)
   }
 
   start().catch((error) => {

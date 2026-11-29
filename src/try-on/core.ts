@@ -87,7 +87,7 @@ export interface Renderer<Anchor = unknown> {
   setSkinTexture(on: boolean): void
   setBodyPart(bodyPart: TryOnSnapshot['bodyPart']): void
   setBackground(hex: string): void
-  /** Null shows the solid colour at once; an id starts loading the Skybox, and the handle reports back with `showSkybox` or `dropSkybox`. */
+  /** Null shows the solid colour at once; an id starts loading the Skybox, and the handle reports back with `showSkybox` and `settleSkybox`. */
   setSkybox(id: string | null): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
@@ -254,8 +254,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
       send('background', (to) => to.setBackground(hex))
     },
     setSkybox(id: string | null) {
-      if (disposed) return
-      if (id !== null && id === snapshot.skybox) return update({ nextSkybox: null })
+      if (disposed || (id !== null && id === snapshot.nextSkybox)) return
       update(id === null ? { skybox: null, nextSkybox: null } : { nextSkybox: id })
       send('skybox', (to) => to.setSkybox(id))
     },
@@ -402,12 +401,12 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
     dropBodyType(id: string) {
       if (snapshot.nextBodyType === id) update({ nextBodyType: null })
     },
-    /** The Skybox the renderer swapped in. */
+    /** The Skybox the renderer swapped in, which may still be loading its faces. */
     showSkybox(id: string) {
-      update({ skybox: id, nextSkybox: null })
+      update({ skybox: id })
     },
-    /** The Skybox failed to load; picking it again retries. */
-    dropSkybox(id: string) {
+    /** The Skybox has stopped loading, complete or not; picking one that is not complete again retries. */
+    settleSkybox(id: string) {
       if (snapshot.nextSkybox === id) update({ nextSkybox: null })
     },
     dispose() {

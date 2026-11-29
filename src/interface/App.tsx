@@ -147,7 +147,7 @@ export function App() {
             onDelete={() => selected && tryOn?.removeDecal(selected.id)}
             onTransform={(transform) => selected && tryOn?.transformDecal(selected.id, transform)}
           />
-          {/* A Body type or Skybox swap shows it too; what is on screen stays under it until the next one has loaded. */}
+          {/* A Body type swap shows it too, over the body still on screen, and a Skybox until its last face has loaded. */}
           {(snapshot.status === 'loading' || snapshot.nextBodyType || snapshot.nextSkybox) && (
             <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
               {/* On black, as the Background behind it may be as light as the Accent. */}

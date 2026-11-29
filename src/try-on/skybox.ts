@@ -1,10 +1,9 @@
 import * as THREE from 'three/webgpu'
-import type { Skybox, SkyboxFace } from '.'
+import { SKYBOX_FACES } from '.'
+import type { Skybox } from '.'
 
-/** three.js's cube face order: +x, -x, +y, -y, +z, -z. */
-const ORDER: SkyboxFace[] = ['right', 'left', 'up', 'down', 'front', 'back']
-/** Each face is read at this edge, in pixels, for the light colours. */
-const SAMPLE = 32
+/** Waits before each further try at a file that did not load, in milliseconds. */
+const RETRY_WAITS = [1000, 2000, 4000]
 
 export interface LoadedSkybox {
   texture: THREE.CubeTexture
@@ -14,33 +13,67 @@ export interface LoadedSkybox {
   ground: THREE.Color
 }
 
-async function loadFace(url: string) {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`The Skybox face ${url} did not load: ${response.status}.`)
-  return createImageBitmap(await response.blob())
+async function load(url: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`The Skybox image ${url} did not load: ${response.status}.`)
+      return await createImageBitmap(await response.blob())
+    } catch (error) {
+      if (attempt === RETRY_WAITS.length) throw error
+      await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS[attempt]))
+    }
+  }
 }
 
-/** The caller disposes the texture. */
-export async function loadSkybox({ faces }: Skybox): Promise<LoadedSkybox> {
-  const images = await Promise.all(ORDER.map((face) => loadFace(faces[face])))
+/** `SKYBOX_FACES` is in three.js's cube face order. */
+function cube(images: ImageBitmap[]) {
   const texture = new THREE.CubeTexture(images)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.needsUpdate = true
+  return texture
+}
 
-  const canvas = new OffscreenCanvas(SAMPLE, SAMPLE)
+/**
+ * Shows the Skybox blurred from its small faces, then again each time a full face has loaded, the rest still blurred.
+ * Its light colours come from the small faces, so they are the same at every step. `show` owns each texture.
+ * Rejects once every face has either loaded or failed, if any failed; with only the small faces failing, nothing was shown.
+ */
+export async function revealSkybox({ low, faces }: Skybox, show: (skybox: LoadedSkybox) => void) {
+  const strip = await load(low)
+  const size = strip.height
+  const small = await Promise.all(SKYBOX_FACES.map((_, i) => createImageBitmap(strip, i * size, 0, size, size)))
+
+  const canvas = new OffscreenCanvas(strip.width, size)
   const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.drawImage(strip, 0, 0)
   const sky = new Mean()
   const ground = new Mean()
-  ORDER.forEach((face, i) => {
-    context.drawImage(images[i], 0, 0, SAMPLE, SAMPLE)
-    const { data } = context.getImageData(0, 0, SAMPLE, SAMPLE)
-    for (let y = 0; y < SAMPLE; y++) {
+  SKYBOX_FACES.forEach((face, i) => {
+    const { data } = context.getImageData(i * size, 0, size, size)
+    for (let y = 0; y < size; y++) {
       // The horizon runs across the middle of the four sides.
-      const into = face === 'up' || (face !== 'down' && y < SAMPLE / 2) ? sky : ground
-      for (let x = 0; x < SAMPLE; x++) into.add(data, (y * SAMPLE + x) * 4)
+      const into = face === 'up' || (face !== 'down' && y < size / 2) ? sky : ground
+      for (let x = 0; x < size; x++) into.add(data, (y * size + x) * 4)
     }
   })
-  return { texture, sky: sky.color(), ground: ground.color() }
+  const colours = { sky: sky.color(), ground: ground.color() }
+  show({ texture: cube(small), ...colours })
+
+  // Every face of a cube texture is one size, so the small faces are scaled up to stand beside the full ones.
+  let blurred: Promise<ImageBitmap[]> | undefined
+  const full: ImageBitmap[] = []
+  const loads = await Promise.allSettled(
+    SKYBOX_FACES.map(async (face, i) => {
+      const image = await load(faces[face])
+      blurred ??= Promise.all(small.map((each) => createImageBitmap(each, { resizeWidth: image.width, resizeHeight: image.height, resizeQuality: 'high' })))
+      const rest = await blurred
+      full[i] = image
+      show({ texture: cube(rest.map((each, j) => full[j] ?? each)), ...colours })
+    }),
+  )
+  const failed = loads.find((each) => each.status === 'rejected')
+  if (failed) throw failed.reason
 }
 
 /** Averaged in linear light, as light adds up. */
