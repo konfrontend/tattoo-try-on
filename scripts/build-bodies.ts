@@ -19,16 +19,43 @@ const STEP = 0.0001
 
 const RACES = ['african', 'asian', 'caucasian']
 
-/** The universal young target of each Build, at average muscle. */
-const BUILDS = { slim: 'minweight', regular: 'averageweight', stout: 'maxweight' }
+/**
+ * MakeHuman's heaviest body reads as only a little heavier than its average one, so stout adds its fat targets
+ * for the belly, hips, limbs and head. Every weight stays within the range its target was sculpted for.
+ */
+const STOUT_FAT: Record<string, number> = {
+  'stomach/stomach-tone-decr': 1,
+  'torso/measure-waist-circ-incr': 1,
+  'torso/measure-hips-circ-incr': 0.5,
+  'buttocks/buttocks-volume-incr': 0.5,
+  'head/head-fat-incr': 0.5,
+  'neck/neck-double-incr': 0.5,
+  ...Object.fromEntries(
+    ['l', 'r'].flatMap((side) => [
+      [`arms/${side}-upperarm-fat-incr`, 1],
+      [`arms/${side}-lowerarm-fat-incr`, 1],
+      [`legs/${side}-upperleg-fat-incr`, 0.4],
+      [`legs/${side}-lowerleg-fat-incr`, 1],
+    ]),
+  ),
+}
 
+/** The universal young target of each Build, at average muscle, and the detail targets added to it. */
+const BUILDS: Record<string, { macro: string; details: Record<string, number> }> = {
+  slim: { macro: 'minweight', details: {} },
+  regular: { macro: 'averageweight', details: {} },
+  stout: { macro: 'maxweight', details: STOUT_FAT },
+}
+
+/** Target paths under MPFB2's `targets/`, without the extension, and their weights. */
 const BODY_TYPES: Record<string, Record<string, number>> = Object.fromEntries(
   ['female', 'male'].flatMap((sex) =>
-    Object.entries(BUILDS).map(([build, target]) => [
+    Object.entries(BUILDS).map(([build, { macro, details }]) => [
       `${sex}-${build}`,
       {
-        ...Object.fromEntries(RACES.map((race) => [`${race}-${sex}-young`, 1 / 3])),
-        [`universal-${sex}-young-averagemuscle-${target}`]: 1,
+        ...Object.fromEntries(RACES.map((race) => [`macrodetails/${race}-${sex}-young`, 1 / 3])),
+        [`macrodetails/universal-${sex}-young-averagemuscle-${macro}`]: 1,
+        ...details,
       },
     ]),
   ),
@@ -230,7 +257,7 @@ await writeFile(`${OUT}/joints.json`, JSON.stringify(jointNames) + '\n')
 for (const [id, targets] of Object.entries(BODY_TYPES)) {
   const positions = base.positions.slice()
   for (const [name, weight] of Object.entries(targets)) {
-    applyTarget(positions, gunzipSync(await download(`targets/macrodetails/${name}.target.gz`)).toString('utf8'), weight)
+    applyTarget(positions, gunzipSync(await download(`targets/${name}.target.gz`)).toString('utf8'), weight)
   }
   flatten(positions, base.quads, nipples, BREAST_RINGS, OUTER_RINGS)
   const shipped = [...Array(bodyVertices).keys(), ...jointNames.flatMap((name) => [...base.joints.get(name)!])]
