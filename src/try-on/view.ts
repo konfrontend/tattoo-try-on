@@ -39,8 +39,10 @@ const WALK_LIMIT = 0.5
 const HIDDEN = 0.01
 /** The fill light on a solid colour. */
 const STUDIO_FILL = { sky: '#ffffff', ground: '#8d7b6d', intensity: 1.6 }
-/** The fill light's strength in a Skybox, whose mean colours are far below white. */
-const SKYBOX_FILL_INTENSITY = 4
+/** A Skybox's mean colours are far below white; this brings them up to the studio fill's strength. */
+const SKYBOX_GAIN = 2.5
+/** How far the fill light moves from the studio colours to the Skybox's own: 0 keeps the studio fill, 1 is the Skybox alone. */
+const SKYBOX_SHARE = 0.5
 
 /** Where the view sends pointers and the wheel, with the hits it has resolved; true takes them from the camera. */
 export interface Input {
@@ -465,14 +467,17 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
       background.set(hex)
       draw()
     },
-    /** Shows the Skybox and fills the Doll with its sky and ground colours; null goes back to the solid colour and its fill. Owns the texture. */
+    /** Shows the Skybox and moves the fill light towards its sky and ground colours; null goes back to the solid colour and its fill. Owns the texture. */
     setSkybox(next: LoadedSkybox | null) {
       skybox?.dispose()
       skybox = next?.texture ?? null
       scene.background = skybox ?? background
-      fill.color.set(next?.sky ?? STUDIO_FILL.sky)
-      fill.groundColor.set(next?.ground ?? STUDIO_FILL.ground)
-      fill.intensity = next ? SKYBOX_FILL_INTENSITY : STUDIO_FILL.intensity
+      fill.color.set(STUDIO_FILL.sky)
+      fill.groundColor.set(STUDIO_FILL.ground)
+      if (next) {
+        fill.color.lerp(next.sky.clone().multiplyScalar(SKYBOX_GAIN), SKYBOX_SHARE)
+        fill.groundColor.lerp(next.ground.clone().multiplyScalar(SKYBOX_GAIN), SKYBOX_SHARE)
+      }
       draw()
     },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */
