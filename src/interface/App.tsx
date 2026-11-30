@@ -11,7 +11,7 @@ import { ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
 import { InkWidget } from './InkWidget'
 import { PartPopover } from './PartPopover'
-import { AccentPicker, AccentSwatch } from './AccentPicker'
+import { AccentPicker, AccentSelect } from './AccentPicker'
 import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
 import { SKIN_TONE_SWATCHES } from './skinTone'
@@ -101,8 +101,6 @@ export function App() {
     </button>
   )
 
-  const accentPicker = <AccentPicker accent={accent} onAccent={setAccent} />
-
   const body = (
     <ToolPopover label="body" side="top" align={wide ? 'start' : 'end'}>
       <BodyPanel
@@ -124,15 +122,13 @@ export function App() {
     <>
       <main
         hidden={unsupported}
-        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
+        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[minmax(var(--spacing-spine),max-content)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
       >
         {wide && (
           <div className="grid grid-rows-[auto_minmax(0,1fr)] border-r-line border-black">
             <div className="grid justify-items-start gap-gap border-b-line border-black p-edge">
               {printButton}
-              <ToolPopover label={<AccentSwatch accent={accent} />} name="accent" side="bottom" align="start" inverse>
-                {accentPicker}
-              </ToolPopover>
+              <AccentSelect accent={accent} onAccent={setAccent} />
             </div>
             <div className="grain" />
           </div>
@@ -186,7 +182,7 @@ export function App() {
               <ToolPopover label="more" side="bottom" align="start">
                 <div className="grid justify-items-stretch gap-edge">
                   {printButton}
-                  {accentPicker}
+                  <AccentPicker accent={accent} onAccent={setAccent} />
                 </div>
               </ToolPopover>
             )}
