@@ -9,7 +9,6 @@ import { color } from './color'
 import type { Color } from './color'
 import { ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
-import { GestureModeToggle } from './GestureModeToggle'
 import { InkWidget } from './InkWidget'
 import { PartPopover } from './PartPopover'
 import { AccentPicker, AccentSwatch } from './AccentPicker'
@@ -145,6 +144,8 @@ export function App() {
             placeRef={placeSelection}
             decal={selected}
             onFlip={(axis) => selected && tryOn?.flipDecal(selected.id, axis)}
+            gestureLock={snapshot.gestureLock}
+            onGestureLock={(on) => tryOn?.setGestureLock(on)}
             onDelete={() => selected && tryOn?.removeDecal(selected.id)}
             grip={{
               start: (centre, at) => selected && tryOn?.gripStart(selected.id, centre, at),
@@ -191,7 +192,6 @@ export function App() {
             )}
           </div>
           <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
-            <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
             <PartPopover
               paperDoll={paperDoll}
               bodyPart={snapshot.bodyPart}

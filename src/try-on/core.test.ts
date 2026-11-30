@@ -293,11 +293,11 @@ test('a drag on the grip turns and scales the Decal round its box centre from wh
   expect(transformOf(a)).toEqual({ scale: 3, angle: 0.5 - Math.PI / 2 })
 })
 
-test('in the locked mode the selected Decal owns every touch, even one on another Decal, and drags relative to the finger', () => {
+test('with Gesture lock on the selected Decal owns every touch, even one on another Decal, and drags relative to the finger', () => {
   const { core, calls, a, b } = readyCore()
   const moves = () => calls.filter(([command]) => command === 'moveDecal').map(([, id, anchor]) => [id, anchor])
   tap(core, 100, [{ id: a, ink: true }])
-  core.setMode('locked')
+  core.setGestureLock(true)
 
   expect(core.pointerDown({ id: 1, x: 300, y: 100, time: 1000 }, [])).toBe(true)
   expect(calls.at(-1)).toEqual(['grab', a, { x: 300, y: 100 }])
@@ -314,12 +314,12 @@ test('in the locked mode the selected Decal owns every touch, even one on anothe
   expect(core.getSnapshot().selectedId).toBe(a)
 })
 
-test('the locked mode outlasts a deselect, and with nothing selected the camera owns the touch while a tap still selects', () => {
+test('Gesture lock outlasts a deselect, and with nothing selected the camera owns the touch while a tap still selects', () => {
   const { core, calls, a, b } = readyCore()
-  core.setMode('locked')
+  core.setGestureLock(true)
   tap(core, 100, [{ id: a, ink: true }])
   tap(core, 300, [], 1000)
-  expect(core.getSnapshot()).toMatchObject({ mode: 'locked', selectedId: null })
+  expect(core.getSnapshot()).toMatchObject({ gestureLock: true, selectedId: null })
 
   expect(core.pointerDown({ id: 1, x: 200, y: 100, time: 2000 }, [{ id: b, ink: true }])).toBe(false)
   expect(core.pointerMove({ id: 1, x: 220, y: 100, time: 2010 }, 'forearm')).toBe(false)
@@ -347,9 +347,9 @@ test('the wheel over a Decal selects it, scales it, and with shift rotates it; e
   expect(transforms()).toHaveLength(2)
 })
 
-test('in the locked mode the wheel scales the selected Decal wherever it is, and with nothing selected is left to the camera', () => {
+test('with Gesture lock on the wheel scales the selected Decal wherever it is, and with nothing selected is left to the camera', () => {
   const { core, calls, a, b } = readyCore()
-  core.setMode('locked')
+  core.setGestureLock(true)
   tap(core, 100, [{ id: a, ink: true }])
 
   expect(core.wheel({ delta: -100, shift: false, pinch: false }, [{ id: b, ink: true }])).toBe(true)

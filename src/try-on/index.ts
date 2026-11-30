@@ -77,9 +77,6 @@ export interface TryOnOptions {
 
 export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
 
-/** `free`: a gesture belongs to the Decal under the first finger, else the camera. `locked`: every gesture belongs to the selected Decal, if any. */
-export type GestureMode = 'free' | 'locked'
-
 /** Along the Decal's own axes: `x` turns it over left to right, `y` top to bottom. */
 export interface Flip {
   x: boolean
@@ -124,8 +121,11 @@ export interface TryOnSnapshot {
   full: boolean
   /** The Decal a gesture or a tap last picked. */
   selectedId: string | null
-  /** A setting, kept across selections. */
-  mode: GestureMode
+  /**
+   * Gesture lock. On, every gesture belongs to the Selected Decal, if any; off, to the Decal under the first finger, else
+   * the camera. A setting, kept across selections.
+   */
+  gestureLock: boolean
 }
 
 /** Whether a Design's Ink is nearer black or white. */
@@ -168,7 +168,7 @@ export interface TryOn {
   setInkColor(id: string, hex: string | null): void
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
-  setMode(mode: GestureMode): void
+  setGestureLock(on: boolean): void
   /** The view as a 4:5 portrait PNG on the Background; rejects until `ready`. */
   print(): Promise<Blob>
   dispose(): void
@@ -309,7 +309,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     setInkColor: core.setInkColor,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
-    setMode: core.setMode,
+    setGestureLock: core.setGestureLock,
     print: core.print,
     dispose() {
       disposed = true

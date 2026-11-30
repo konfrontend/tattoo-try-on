@@ -1,4 +1,4 @@
-import type { Decal, Design, Flip, GestureMode, Side, TryOnSnapshot } from '.'
+import type { Decal, Design, Flip, Side, TryOnSnapshot } from '.'
 
 type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart' | 'background'>
 
@@ -127,7 +127,7 @@ export interface Renderer<Anchor = unknown> {
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
 export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, background }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, skybox: null, nextSkybox: null, decals: [], full: false, selectedId: null, mode: 'free' }
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, skybox: null, nextSkybox: null, decals: [], full: false, selectedId: null, gestureLock: false }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined
@@ -181,7 +181,7 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
 
   /** The Decal a touch or the wheel acts on, or null for the camera. */
   function ownerOf(hits: DecalHit[]) {
-    return snapshot.mode === 'locked' ? snapshot.selectedId : (order(hits)[0]?.id ?? null)
+    return snapshot.gestureLock ? snapshot.selectedId : (order(hits)[0]?.id ?? null)
   }
 
   /** Best first: the selected Decal, then Decals with ink under the pointer, then the rest, each top first. */
@@ -275,9 +275,9 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, bac
       update(id === null ? { skybox: null, nextSkybox: null } : { nextSkybox: id })
       send('skybox', (to) => to.setSkybox(id))
     },
-    setMode(mode: GestureMode) {
+    setGestureLock(on: boolean) {
       if (disposed) return
-      update({ mode })
+      update({ gestureLock: on })
     },
     setBodyPart(id: string, side: Side) {
       if (disposed) return

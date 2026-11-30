@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import type { Box, Decal, Flip, Point } from '../try-on'
 import { FlipButtons } from './FlipButtons'
+import { GestureLock } from './GestureLock'
 
 /**
  * How far inside the canvas the box is held, in CSS pixels, so what hangs on it stays in reach and clear of the canvas's
@@ -63,20 +64,24 @@ export interface GripCommands {
 }
 
 /**
- * The Selected Decal's box, held inside the canvas, with the flips and delete on its top edge and the grip on its
- * bottom right corner. `placeRef` receives the Try-on's box after each draw; it is written to the element, not to state,
+ * The Selected Decal's box, held inside the canvas, with the flips, Gesture lock and delete on its top edge and the grip
+ * on its bottom right corner. `placeRef` receives the Try-on's box after each draw; it is written to the element, not to state,
  * as it changes on every frame of a drag or an orbit.
  */
 export function SelectionBox({
   placeRef,
   decal,
   onFlip,
+  gestureLock,
+  onGestureLock,
   onDelete,
   grip,
 }: {
   placeRef: RefObject<((box: Box | null) => void) | null>
   decal: Decal | undefined
   onFlip: (axis: keyof Flip) => void
+  gestureLock: boolean
+  onGestureLock: (on: boolean) => void
   onDelete: () => void
   grip: GripCommands
 }) {
@@ -111,11 +116,13 @@ export function SelectionBox({
     <div ref={frame} hidden className="pointer-events-none absolute top-0 left-0 -m-(--line) box-content border-line border-accent *:pointer-events-auto">
       {decal && (
         <>
-          <div ref={row} className="absolute bottom-full left-0 mb-gap flex w-max min-w-full justify-between gap-gap">
-            <div className="flex gap-gap">
+          {/* The spacing is what a small Button's hit area overhangs it by on both sides, so neighbouring hit areas meet and do not overlap. */}
+          <div ref={row} className="absolute bottom-full left-0 mb-gap flex w-max min-w-full justify-between gap-[calc(var(--target)-var(--swatch))]">
+            <div className="flex gap-[calc(var(--target)-var(--swatch))]">
               <FlipButtons flip={decal.flip} onFlip={onFlip} />
+              <GestureLock on={gestureLock} onChange={onGestureLock} />
             </div>
-            <button aria-label="delete the selected design" className="sl-button sl-glyph" onClick={onDelete}>
+            <button aria-label="delete the selected design" className="sl-button sl-glyph sl-button-small" onClick={onDelete}>
               {DELETE}
             </button>
           </div>
