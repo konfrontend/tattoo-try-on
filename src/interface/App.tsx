@@ -62,6 +62,7 @@ export function App() {
   const wide = useWide()
 
   useEffect(() => {
+    // Sleeve's tokens read the Accent from `data-theme`.
     document.documentElement.dataset.theme = accent
   }, [accent])
 

@@ -90,7 +90,7 @@
   cursor: grabbing;
 }
 
-/* Sleeve's Tile has no disabled state. A Tile that cannot be used takes the look of Sleeve's other disabled controls and stays flat. Outside a layer, so it beats the hover lift. */
+/* A stopgap until Sleeve states a disabled Tile (ADR-0004): a Tile that cannot be used takes the look of Sleeve's other disabled controls and stays flat. Outside a layer, so it beats the hover lift. */
 .sl-tile:disabled {
   translate: none;
   box-shadow: none;
