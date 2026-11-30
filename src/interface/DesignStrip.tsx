@@ -66,7 +66,7 @@ export function DesignStrip({
       <div className="grain absolute inset-0 -z-10" />
       {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. */}
       <div className="flex size-full gap-gap overflow-auto p-edge [scrollbar-width:none] wide:grid wide:grid-cols-2 wide:content-start">
-        <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile grid place-items-center bg-accent font-sign text-sign" onClick={() => input.current?.click()}>
+        <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile sl-glyph" onClick={() => input.current?.click()}>
           {/* U+FE0E keeps iOS from drawing the glyph as emoji. */}
           {'\u27E1\uFE0E'}
         </button>
@@ -89,15 +89,16 @@ export function DesignStrip({
             <button
               aria-label={upload ? `your ${name(id)}` : name(id)}
               disabled={disabled || full}
-              className={`sl-tile ${ink === 'black' ? 'bg-white' : 'bg-black'}`}
+              data-ink={ink}
+              className="sl-tile"
               onClick={() => onDesign(id)}
             >
-              <img src={src} alt="" loading="lazy" draggable={false} className="size-full object-contain" />
+              <img src={src} alt="" loading="lazy" draggable={false} />
             </button>
             {upload && (
               <button
                 aria-label={`remove your ${name(id)}`}
-                className="absolute top-0 right-0 grid size-6 place-items-center border-line border-black bg-accent font-sign"
+                className="glyph-small absolute top-0 right-0 grid size-6 place-items-center border-line border-black bg-accent"
                 onClick={() => onRemove(id, confirm)}
               >
                 {'\u2715\uFE0E'}
@@ -113,7 +114,7 @@ export function DesignStrip({
       )}
       <AlertDialog.Root open={asking} onOpenChange={(open) => open || answer(false)}>
         <AlertDialog.Portal>
-          <AlertDialog.Popup className="fixed top-1/2 left-1/2 grid w-[min(20rem,calc(100vw-2*var(--spacing-edge)))] -translate-1/2 gap-edge border-line border-black bg-accent p-edge shadow-raised outline-none">
+          <AlertDialog.Popup className="sl-popover fixed top-1/2 left-1/2 grid w-[min(20rem,calc(100vw-2*var(--edge)))] -translate-1/2 gap-edge p-edge outline-none">
             <AlertDialog.Title className="border-b-line border-black pb-edge font-normal">remove upload</AlertDialog.Title>
             <AlertDialog.Description>it is placed on the body. removing it takes it off too.</AlertDialog.Description>
             <div className="flex gap-gap">

@@ -1,5 +1,6 @@
 import { Slider } from '@base-ui/react/slider'
 import { useCallback } from 'react'
+import type { CSSProperties } from 'react'
 import { color } from './color'
 import type { Color } from './color'
 import { Pad } from './Pad'
@@ -17,14 +18,18 @@ export function ColorPicker({ color: picked, onColor }: { color: Color; onColor:
   const colorAt = useCallback((x: number, y: number) => color(hue, x, 1 - y).hex, [hue])
 
   return (
-    <div className="grid gap-gap">
+    <div className="sl-color-picker">
       <Pad label="color: arrows change strength and lightness" x={strength} y={1 - lightness} colorAt={colorAt} onPick={(x, y) => onColor(color(hue, x, 1 - y))} />
       <Slider.Root value={hue} min={0} max={359} step={1} thumbAlignment="edge" onValueChange={(next) => onColor(color(next, strength, lightness))}>
-        <Slider.Control className="sl-slider-control flex h-target items-center">
-          <Slider.Track className="h-swatch w-full border-line border-black" style={{ background: HUES }}>
-            <Slider.Thumb aria-label="hue" getAriaValueText={(_, value) => `${value}°`} className="sl-slider-thumb">
-              {/* Inline, so the square keeps the hue's full colour on hover. */}
-              <span className="sl-slider-face" style={{ background: color(hue, 1, 1).hex }} />
+        <Slider.Control className="sl-slider-control sl-slider-filled">
+          <Slider.Track className="sl-slider-track" style={{ background: HUES }}>
+            <Slider.Thumb
+              aria-label="hue"
+              getAriaValueText={(_, value) => `${value}°`}
+              className="sl-slider-thumb"
+              style={{ '--fill': color(hue, 1, 1).hex } as CSSProperties}
+            >
+              <span className="sl-slider-face" />
             </Slider.Thumb>
           </Slider.Track>
         </Slider.Control>

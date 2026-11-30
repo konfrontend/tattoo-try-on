@@ -10,7 +10,7 @@ export function GestureModeToggle({ mode, disabled, onMode }: { mode: GestureMod
       aria-pressed={mode === 'locked'}
       disabled={disabled}
       onClick={() => onMode(mode === 'locked' ? 'free' : 'locked')}
-      className="sl-button px-0 font-sign text-sign"
+      className="sl-button sl-glyph"
     >
       {LOCK}
     </button>

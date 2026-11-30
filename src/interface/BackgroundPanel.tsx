@@ -2,7 +2,7 @@ import type { SkyboxChoice } from '../skyboxes'
 import type { Color } from './color'
 import { ColorPicker } from './ColorPicker'
 
-const PREVIEW = 'sl-swatch size-[50px]'
+const PREVIEW = 'sl-tile sl-tile-small'
 
 /** The Background choice: the solid colour, then each Skybox, as previews. The Color picker shows while the colour is chosen. */
 export function BackgroundPanel({
@@ -22,7 +22,7 @@ export function BackgroundPanel({
   return (
     <div className="grid gap-gap">
       <div role="radiogroup" aria-label="background" className="grid grid-cols-4 gap-gap">
-        <button role="radio" title="color" aria-label="color" aria-checked={skybox === null} aria-pressed={skybox === null} className={PREVIEW} style={{ background: color.hex }} onClick={() => onSkybox(null)} />
+        <button role="radio" title="color" aria-label="color" aria-checked={skybox === null} className={PREVIEW} style={{ background: color.hex }} onClick={() => onSkybox(null)} />
         {skyboxes.map(({ id, preview }) => {
           const label = id.replaceAll('-', ' ')
           return (
@@ -32,7 +32,6 @@ export function BackgroundPanel({
               title={label}
               aria-label={label}
               aria-checked={id === skybox}
-              aria-pressed={id === skybox}
               className={PREVIEW}
               style={{ background: `url(${preview}) center / cover` }}
               onClick={() => onSkybox(id)}

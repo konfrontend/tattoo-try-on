@@ -18,7 +18,7 @@ export function AccentPicker({ accent, onAccent }: { accent: Accent; onAccent: (
   return (
     <div role="radiogroup" aria-label="accent" className="grid gap-gap">
       {ACCENTS.map(({ id, label }) => (
-        <button key={id} role="radio" aria-checked={id === accent} aria-pressed={id === accent} className="sl-button sl-button-inverse justify-items-start" onClick={() => onAccent(id)}>
+        <button key={id} role="radio" aria-checked={id === accent} aria-pressed={id === accent} className="sl-button sl-button-inverse" onClick={() => onAccent(id)}>
           <span className="flex items-center gap-gap">
             <AccentSwatch accent={id} />
             {label}

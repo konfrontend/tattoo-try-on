@@ -25,7 +25,7 @@ function BodyTypePicker({ bodyTypes, bodyType, onBodyType }: { bodyTypes: BodyTy
             aria-label={sex}
             aria-checked={sex === current.sex}
             aria-pressed={sex === current.sex}
-            className="sl-button px-0 font-sign text-sign"
+            className="sl-button sl-glyph"
             onClick={() => pick(sex, current.build)}
           >
             {SIGNS[sex]}
@@ -42,8 +42,8 @@ function BodyTypePicker({ bodyTypes, bodyType, onBodyType }: { bodyTypes: BodyTy
         className="grid"
       >
         <Slider.Label>build</Slider.Label>
-        <Slider.Control className="sl-slider-control flex h-target w-full items-center">
-          <Slider.Track className="h-(--line) w-full bg-black">
+        <Slider.Control className="sl-slider-control">
+          <Slider.Track className="sl-slider-track">
             <Slider.Thumb getAriaValueText={(_, step) => BUILDS[step]} className="sl-slider-thumb">
               <span className="sl-slider-face" />
             </Slider.Thumb>
@@ -76,11 +76,11 @@ export function BodyPanel({
     <div className="flex gap-edge">
       <div className="flex flex-col items-start gap-gap">
         <BodyTypePicker bodyTypes={bodyTypes} bodyType={bodyType} onBodyType={onBodyType} />
-        <button aria-label="skin texture" aria-pressed={skinTexture} className="sl-button px-0 font-sign text-sign" onClick={() => onSkinTexture(!skinTexture)}>
+        <button aria-label="skin texture" aria-pressed={skinTexture} className="sl-button sl-glyph" onClick={() => onSkinTexture(!skinTexture)}>
           {TEXTURE}
         </button>
       </div>
-      <div className="grid justify-items-start gap-gap">
+      <div className="sl-color-picker">
         <Pad
           label="skin tone: arrows change depth and undertone"
           x={tone.undertone}
@@ -88,12 +88,13 @@ export function BodyPanel({
           colorAt={toneAt}
           onPick={(undertone, depth) => onTone(skinTone(depth, undertone))}
         />
-        <div className="flex gap-gap">
+        <div role="radiogroup" aria-label="skin tone presets" className="sl-swatches">
           {SKIN_TONE_SWATCHES.map((swatch) => (
             <button
               key={swatch.label}
+              role="radio"
               aria-label={swatch.label}
-              aria-pressed={swatch.tone.hex === tone.hex}
+              aria-checked={swatch.tone.hex === tone.hex}
               className="sl-swatch"
               style={{ background: swatch.tone.css }}
               onClick={() => onTone(swatch.tone)}

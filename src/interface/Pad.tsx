@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 
 /** Pad cells painted, across and down; the canvas is scaled up smoothly, as its colours change slowly. */
 const CELLS = [44, 28]
@@ -66,8 +66,8 @@ export function Pad({
       }}
       onKeyDown={step}
     >
-      <canvas ref={canvas} width={CELLS[0]} height={CELLS[1]} className="block size-full" />
-      <span className="sl-color-cursor" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+      <canvas ref={canvas} width={CELLS[0]} height={CELLS[1]} />
+      <span className="sl-color-cursor" style={{ '--x': x, '--y': y } as CSSProperties} />
     </div>
   )
 }

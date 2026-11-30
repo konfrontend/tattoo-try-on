@@ -30,12 +30,17 @@ export function ToolPopover({
 }) {
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <Popover.Trigger disabled={disabled} aria-label={name} className={`sl-button ${name ? 'px-0 font-sign text-sign' : ''} ${inverse ? 'sl-button-inverse' : ''}`}>
+      <Popover.Trigger disabled={disabled} aria-label={name} className={`sl-button ${name ? 'sl-glyph' : ''} ${inverse ? 'sl-button-inverse' : ''}`}>
         {label}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side={side} align={align} sideOffset={12} collisionPadding={16}>
-          <Popover.Popup className={`border-line border-black bg-accent p-edge shadow-raised outline-none ${className}`}>{children}</Popover.Popup>
+          {/* Sleeve's panel is a child of the popup: Base UI sets `data-side` on the popup, which on Sleeve's panel means attached to its Button. */}
+          <Popover.Popup className="outline-none">
+            <div className="sl-popover">
+              <div className={`sl-popover-body ${className}`}>{children}</div>
+            </div>
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

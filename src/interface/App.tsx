@@ -64,7 +64,7 @@ export function App() {
   const wide = useWide()
 
   useEffect(() => {
-    document.documentElement.dataset.accent = accent
+    document.documentElement.dataset.theme = accent
   }, [accent])
 
   const selectedId = snapshot.selectedId
@@ -166,7 +166,7 @@ export function App() {
               ERROR
             </p>
           )}
-          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] left-edge flex gap-gap">
+          <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] left-edge flex gap-gap">
             <ToolPopover label={<ColorSample color={background} />} name="background" side="bottom" align="start">
               <BackgroundPanel
                 skyboxes={skyboxes}
@@ -189,9 +189,9 @@ export function App() {
               </ToolPopover>
             )}
           </div>
-          <div className="absolute top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
+          <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
             <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
-            <ToolPopover label="part" side="bottom" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="h-72 w-72">
+            <ToolPopover label="part" side="bottom" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="size-71">
               <PartPanel
                 paperDoll={paperDoll}
                 bodyPart={snapshot.bodyPart}

@@ -39,7 +39,7 @@ function share(file: File) {
   })
 }
 
-const BUTTON = 'sl-button flex-1'
+const BUTTON = 'sl-button flex-1 grid place-items-center'
 
 /** Full screen over the Try-on: the Print once it is encoded, to save or share; closing it goes back to editing. */
 export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: () => void }) {
@@ -50,11 +50,11 @@ export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: 
   return (
     <Dialog.Root open onOpenChange={(open) => open || onClose()}>
       <Dialog.Portal>
-        <Dialog.Popup className="fixed inset-0 flex flex-col gap-edge bg-accent pt-[calc(var(--spacing-edge)+var(--spacing-target)+var(--spacing-edge)+env(safe-area-inset-top))] pr-[calc(var(--spacing-edge)+env(safe-area-inset-right))] pb-[calc(var(--spacing-edge)+env(safe-area-inset-bottom))] pl-[calc(var(--spacing-edge)+env(safe-area-inset-left))] outline-none">
+        <Dialog.Popup className="fixed inset-0 flex flex-col gap-edge bg-accent pt-[calc(var(--edge)+var(--target)+var(--edge)+env(safe-area-inset-top))] pr-[calc(var(--edge)+env(safe-area-inset-right))] pb-[calc(var(--edge)+env(safe-area-inset-bottom))] pl-[calc(var(--edge)+env(safe-area-inset-left))] outline-none">
           <Dialog.Title className="sr-only">print</Dialog.Title>
           <Dialog.Close
             aria-label="close"
-            className="fixed top-[calc(var(--spacing-edge)+env(safe-area-inset-top))] right-[calc(var(--spacing-edge)+env(safe-area-inset-right))] sl-button px-0 font-sign text-sign"
+            className="fixed top-[calc(var(--edge)+env(safe-area-inset-top))] right-[calc(var(--edge)+env(safe-area-inset-right))] sl-button sl-glyph"
           >
             {'\u2715\uFE0E'}
           </Dialog.Close>

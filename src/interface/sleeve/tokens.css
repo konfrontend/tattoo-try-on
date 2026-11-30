@@ -1,0 +1,65 @@
+/* Sleeve — generated from tokens.json */
+:root, [data-theme="teal-blue"] {
+  --black: #000; /* Text, borders, glyphs, every shadow, the focus ring and the texture, all on accent. The fill of a toggle Button that is on, of a checked Checkbox and of the picked option in a list. The paper of a Tile that shows white ink. */
+  --white: #fff; /* The fill of a hovered Button, Checkbox box, list option, slider thumb or Grip, and of the picked option in a Radio strip, the paper of a Tile, the keyline of a selected Swatch, the outline of the Color picker's cursor, and the fill at rest of an inverse Button. Black text on it is APCA Lc 106. Nothing else is white. */
+  --teal-blue: #a5d2d1; /* Accent option. Pantone 17-5024 TCX Teal Blue, mixed with white. Black text on it is APCA Lc 75; as text on black, Lc -74. */
+  --yellow-iris: #eee78e; /* Accent option. Black text on it is APCA Lc 90; as text on black, Lc -90. */
+  --hot-pink: #f4bacb; /* Accent option. Black text on it is APCA Lc 75; as text on black, Lc -74. */
+  --frost-grey: #ccc; /* Accent option. Pantone 17-0000 TCX Frost Gray, mixed with white, then moved to the nearest web-safe grey. Black text on it is APCA Lc 76; as text on black, Lc -76. */
+  --pearled-ivory: #f0dfcc; /* Accent option. Pantone 11-0907 TCX Pearled Ivory, unmixed. Black text on it is APCA Lc 89; as text on black, Lc -89. */
+  --accent: var(--teal-blue); /* The paper: the page and the fill of every control at rest, under black text. The glyph colour of a toggle Button that is on and the label colour of the picked option in a list, on black. One Accent at a time. */
+  --shadow-raised: 4px 4px 0 #000; /* Under a Button, a Grip and a Popover's panel. Hard, black, no blur. Over dark content it may not show. */
+  --shadow-lifted: 2px 2px 0 #000; /* Under a hovered or selected Tile. */
+}
+[data-theme="yellow-iris"] {
+  --accent: var(--yellow-iris);
+}
+[data-theme="hot-pink"] {
+  --accent: var(--hot-pink);
+}
+[data-theme="frost-grey"] {
+  --accent: var(--frost-grey);
+}
+[data-theme="pearled-ivory"] {
+  --accent: var(--pearled-ivory);
+}
+:root {
+  --inset: 4px; /* Padding inside a Tile, and the width of a picked Tile's keyline. Padding of a status box and of a panel that holds one upright Slider. */
+  --gap: 12px; /* Space between neighbouring controls, and between a Checkbox's box and its label. It leaves room for a 4px shadow. */
+  --edge: 16px; /* Padding of a panel. Horizontal padding of a Button and a Radio option. */
+  --checkbox: 20px; /* Side of a Checkbox's box. */
+  --swatch: 28px; /* Side of a Swatch, a Grip and a small Button. Diameter of a slider's thumb. Height of a slider's filled track. */
+  --target: 44px; /* Minimum width and height of a Button and a Radio option. Hit area of a small Button, a slider's thumb and a Grip. Height of a Checkbox's row. */
+  --tile-small: 50px; /* Side of a small Tile. */
+  --tile: 90px; /* Side of a Tile. */
+  --line: 2px; /* Width of every border, divider, keyline and the focus ring. */
+  --offset: 4px; /* How far shadow-raised sits from its carrier; how far a pressed Button or Grip travels onto it; how far a hovered or picked Swatch grows on each side. */
+  --lift: 2px; /* How far a hovered or picked Tile rises, and how far a hovered or picked option in a Radio strip sinks. */
+  --opacity-disabled: 0.4; /* A disabled control. The only use of opacity. */
+  --font-text: "Special Elite", serif;
+  --font-glyph: system-ui, sans-serif;
+  --text-base: 400 16px/1.1 var(--font-text); /* Everything a person reads. Text has no other size, weight or face. */
+  --text-glyph: 400 24px/1 var(--font-glyph); /* The one-character label of a glyph Button, Radio option or Tile. */
+  --text-glyph-small: 400 16px/1 var(--font-glyph); /* The glyph of a small Button. */
+}
+.base {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.glyph {
+  font-family: var(--font-glyph);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.glyph-small {
+  font-family: var(--font-glyph);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+}

@@ -38,7 +38,7 @@ export function InkWidget({
           )}
         </div>
       </ToolPopover>
-      <ToolPopover label={OPACITY} name="opacity" side="top" align="start" className="p-inset!">
+      <ToolPopover label={OPACITY} name="opacity" side="top" align="start" className="p-inset">
         <Slider.Root
           value={Math.round(opacity * 100)}
           min={MIN_OPACITY * 100}
@@ -49,8 +49,8 @@ export function InkWidget({
           onValueChange={(percent) => onOpacity(percent / 100)}
           className="h-40 w-target"
         >
-          <Slider.Control className="sl-slider-control flex size-full justify-center">
-            <Slider.Track className="h-full w-(--line) bg-black">
+          <Slider.Control className="sl-slider-control sl-slider-upright">
+            <Slider.Track className="sl-slider-track">
               <Slider.Thumb aria-label="opacity" getAriaValueText={(_, percent) => `${percent}%`} className="sl-slider-thumb">
                 <span className="sl-slider-face" />
               </Slider.Thumb>

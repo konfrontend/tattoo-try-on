@@ -1,0 +1,523 @@
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
+
+html {
+  background: var(--accent);
+  color: var(--black);
+}
+body {
+  margin: 0;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+/* [data-state] pins hover, focus or pressed where a pointer cannot, as in a states sheet. */
+
+.sl-button {
+  position: relative;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--edge);
+  border: var(--line) solid var(--black);
+  background: var(--accent);
+  color: var(--black);
+  font: inherit;
+  box-shadow: var(--shadow-raised);
+  cursor: pointer;
+}
+/* A Button whose Popover is open stays pressed. */
+.sl-button:is(:active, [data-state='pressed'], [aria-expanded='true']):not(:disabled) {
+  translate: var(--offset) var(--offset);
+  box-shadow: none;
+}
+/* It gives up its border too: the panel's frame goes round them both. */
+.sl-button[aria-expanded='true'] {
+  border-color: transparent;
+}
+.sl-button[aria-pressed='true'] {
+  background: var(--black);
+  color: var(--accent);
+}
+/* White at rest, so a sample of an Accent shows on it; hover turns to the Accent. */
+.sl-button.sl-button-inverse:not([aria-pressed='true']) {
+  background: var(--white);
+}
+/* A Button, Radio option or Tile whose label is one glyph. */
+.sl-glyph {
+  padding: 0;
+  font: var(--text-glyph);
+}
+.sl-glyph.sl-button-small {
+  min-width: var(--swatch);
+  min-height: var(--swatch);
+  font: var(--text-glyph-small);
+}
+/* The hit area of a small Button, a slider's thumb and a Grip grows to a target. */
+:is(.sl-button-small, .sl-grip)::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--swatch) - var(--target)) / 2 - var(--line));
+}
+
+/* Radio: one joined strip in one frame. */
+.sl-radio {
+  display: inline-flex;
+  border: var(--line) solid var(--black);
+}
+.sl-radio-option {
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--edge);
+  border: 0;
+  background: var(--accent);
+  color: var(--black);
+  font: inherit;
+  cursor: pointer;
+}
+.sl-radio-option.sl-glyph {
+  padding: 0;
+  font: var(--text-glyph);
+}
+.sl-radio-option + .sl-radio-option {
+  border-left: var(--line) solid var(--black);
+}
+.sl-radio[aria-orientation='vertical'] {
+  flex-direction: column;
+}
+.sl-radio[aria-orientation='vertical'] > .sl-radio-option {
+  text-align: start;
+}
+.sl-radio[aria-orientation='vertical'] > .sl-radio-option + .sl-radio-option {
+  border-top: var(--line) solid var(--black);
+  border-left: 0;
+}
+/* A strip is the reverse of a Tile. A hovered option sinks as far below the paper as a Tile rises above it: the frame's edge shows inside its top and left, and its label moves with it. The picked option stays at that depth and is white. */
+.sl-radio:not([aria-orientation='vertical']) > .sl-radio-option[aria-checked='true'] {
+  padding: var(--lift) calc(var(--edge) - var(--lift)) 0 calc(var(--edge) + var(--lift));
+  background: var(--white);
+  box-shadow: inset var(--lift) var(--lift) 0 var(--black);
+}
+.sl-radio:not([aria-orientation='vertical']) > .sl-radio-option.sl-glyph[aria-checked='true'] {
+  padding: var(--lift) 0 0 var(--lift);
+}
+/* A list does not sink: its picked option flips. */
+.sl-radio[aria-orientation='vertical'] > .sl-radio-option[aria-checked='true'] {
+  background: var(--black);
+  color: var(--accent);
+}
+/* The ring lies inside the option, in the label's colour, so neither a neighbour nor a scrolling list cuts it. */
+.sl-radio-option:is(:focus-visible, [data-state='focus']) {
+  outline: var(--line) solid currentColor;
+  outline-offset: calc(-2 * var(--line));
+}
+
+/* Checkbox: a flat box before its label. */
+.sl-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--target);
+  cursor: pointer;
+}
+.sl-checkbox-box {
+  flex: none;
+  width: var(--checkbox);
+  height: var(--checkbox);
+  padding: 0;
+  border: var(--line) solid var(--black);
+  background: var(--accent);
+  cursor: inherit;
+}
+.sl-checkbox-box[aria-checked='true'] {
+  background: var(--black);
+  box-shadow: inset 0 0 0 var(--line) var(--accent);
+}
+.sl-checkbox:has(.sl-checkbox-box:is(:disabled, [aria-disabled='true'])) {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+:is(.sl-button, .sl-radio-option):is(:disabled, [aria-disabled='true']) {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+:is(.sl-button, .sl-checkbox-box, .sl-tile, .sl-grip):is(:focus-visible, [data-state='focus']) {
+  outline: var(--line) solid var(--black);
+  outline-offset: var(--line);
+}
+
+.sl-tile {
+  flex: none;
+  display: grid;
+  /* One cell the size of the Tile's inside, so a tall picture is contained and does not stretch the row. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  padding: var(--inset);
+  border: var(--line) solid var(--black);
+  background: var(--white);
+  color: var(--black);
+  font: inherit;
+  cursor: pointer;
+}
+.sl-tile.sl-glyph {
+  padding: 0;
+  font: var(--text-glyph);
+}
+.sl-tile-small {
+  width: var(--tile-small);
+  height: var(--tile-small);
+}
+/* White ink lies on black paper. */
+.sl-tile[data-ink='white'] {
+  background: var(--black);
+  color: var(--white);
+}
+.sl-tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* A picked Tile stays at the height a hovered one rises to, with a keyline of paper inside its border. */
+.sl-tile:is([aria-pressed='true'], [aria-checked='true']) {
+  translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+  box-shadow: var(--shadow-lifted), inset 0 0 0 var(--inset) var(--accent);
+}
+/* A Tile only casts a shadow while lifted, so a press drops it flat onto the paper and no further. */
+.sl-tile:is(:active, [data-state='pressed']) {
+  translate: none;
+  box-shadow: none;
+}
+
+/* Swatches: flat chips packed so neighbours share one line. A chip is drawn by ::before, so it can grow over its neighbours while its border stays a line wide and its place in the row stays put. */
+.sl-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 var(--line) var(--line) 0;
+}
+.sl-swatch {
+  position: relative;
+  flex: none;
+  width: var(--swatch);
+  height: var(--swatch);
+  margin: 0 calc(-1 * var(--line)) calc(-1 * var(--line)) 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+}
+.sl-swatch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--line) solid var(--black);
+  background: inherit;
+}
+.sl-swatch[aria-checked='true'] {
+  z-index: 1;
+}
+.sl-swatch[aria-checked='true']::before {
+  inset: calc(-1 * var(--offset));
+  box-shadow: inset 0 0 0 var(--line) var(--white);
+}
+.sl-swatch:is(:focus-visible, [data-state='focus']) {
+  z-index: 2;
+}
+.sl-swatch:is(:focus-visible, [data-state='focus'])::before {
+  outline: var(--line) solid var(--black);
+  outline-offset: var(--line);
+}
+
+/* Scanner drag: a 256px 1-bit tile of black streaks on transparent, shown at one image pixel per CSS pixel. */
+.grain {
+  background: url('data:image/png;base64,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') 0 0 / 256px 256px, var(--accent);
+  image-rendering: pixelated;
+}
+
+/* Slider: a row per value, a black line with a flat round thumb on it. --value, 0 to 1, places the thumb, which stays within the line. */
+.sl-slider-panel {
+  display: grid;
+  grid-template-columns: auto 224px;
+  column-gap: var(--gap);
+  padding: calc(var(--edge) - (var(--target) - var(--swatch)) / 2) var(--edge);
+  border: var(--line) solid var(--black);
+  background: var(--accent);
+  box-shadow: var(--shadow-raised);
+}
+.sl-slider-row {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.sl-slider-control {
+  display: flex;
+  align-items: center;
+  height: var(--target);
+  cursor: pointer;
+}
+.sl-slider-track {
+  position: relative;
+  width: 100%;
+  height: var(--line);
+  background: var(--black);
+}
+.sl-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--value, 0) * (100% - var(--swatch)));
+  display: grid;
+  width: var(--swatch);
+  height: var(--swatch);
+  translate: 0 -50%;
+  cursor: grab;
+}
+.sl-slider-thumb::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--swatch) - var(--target)) / 2);
+}
+/* The one circle. It is flat: no shadow, no travel. */
+.sl-slider-face {
+  border: var(--line) solid var(--black);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sl-slider-thumb:is(:focus-visible, [data-state='focus']) .sl-slider-face {
+  outline: var(--line) solid var(--black);
+  outline-offset: var(--line);
+}
+/* A filled track is a swatch tall, so what fills it can be read; its thumb shows the colour it stands on, in every state. */
+.sl-slider-filled .sl-slider-track {
+  height: var(--swatch);
+  border: var(--line) solid var(--black);
+}
+.sl-slider-filled .sl-slider-face {
+  background: var(--fill);
+}
+
+/* An upright Slider: the line stands, and --value, 0 to 1, raises the thumb from its foot. */
+.sl-slider-upright {
+  justify-content: center;
+  width: var(--target);
+  height: 100%;
+}
+.sl-slider-upright .sl-slider-track {
+  width: var(--line);
+  height: 100%;
+}
+.sl-slider-upright .sl-slider-thumb {
+  top: auto;
+  bottom: calc(var(--value, 0) * (100% - var(--swatch)));
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Grip: a raised square handle on content. */
+.sl-grip {
+  position: relative;
+  width: var(--swatch);
+  height: var(--swatch);
+  padding: 0;
+  border: var(--line) solid var(--black);
+  background: var(--accent);
+  box-shadow: var(--shadow-raised);
+  cursor: grab;
+  touch-action: none;
+}
+.sl-grip:is(:active, [data-state='pressed']) {
+  translate: var(--offset) var(--offset);
+  box-shadow: none;
+  cursor: grabbing;
+}
+
+/* Popover: a panel of paper that opens from a Button. On its own it is a raised panel. */
+.sl-popover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: var(--line) solid var(--black);
+  background: var(--accent);
+  box-shadow: var(--shadow-raised);
+}
+/* What does not fit scrolls inside the panel. */
+.sl-popover > :is(.sl-popover-body, .sl-radio) {
+  min-height: 0;
+  overflow: auto;
+}
+.sl-popover-body {
+  padding: var(--edge);
+}
+/* A Radio list that fills a panel takes the panel's frame as its own. */
+.sl-popover > .sl-radio {
+  border: 0;
+}
+
+/* Attached: [data-side] says which side of its Button the panel is on, [data-align] which of their edges are flush, and --trigger-width and --trigger-height give the Button's size. ::after is the one box that swallows both: it frames the panel and the Button together, fills the corner left beside the Button with paper, and casts the one shadow. The panel lies over the Button, so the box leaves the Button's own place unpainted. */
+.sl-popover[data-side] {
+  box-shadow: none;
+}
+.sl-popover:is([data-side='top'], [data-side='bottom']) {
+  min-width: var(--trigger-width);
+}
+.sl-popover:is([data-side='left'], [data-side='right']) {
+  min-height: var(--trigger-height);
+}
+.sl-popover[data-side='top'] {
+  border-bottom-color: transparent;
+}
+.sl-popover[data-side='bottom'] {
+  border-top-color: transparent;
+}
+.sl-popover[data-side='left'] {
+  border-right-color: transparent;
+}
+.sl-popover[data-side='right'] {
+  border-left-color: transparent;
+}
+.sl-popover[data-side]::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--line));
+  border: var(--line) solid var(--black);
+  background: linear-gradient(var(--accent) 0 0) no-repeat border-box;
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+}
+.sl-popover:is([data-side='top'], [data-side='bottom'])::after {
+  background-size: calc(100% - var(--trigger-width)) var(--trigger-height);
+}
+.sl-popover:is([data-side='left'], [data-side='right'])::after {
+  background-size: var(--trigger-width) calc(100% - var(--trigger-height));
+}
+.sl-popover[data-side='top']::after {
+  bottom: calc(-1 * var(--line) - var(--trigger-height));
+  background-position: right bottom;
+}
+.sl-popover[data-side='top'][data-align='end']::after {
+  background-position: left bottom;
+}
+.sl-popover[data-side='bottom']::after {
+  top: calc(-1 * var(--line) - var(--trigger-height));
+  background-position: right top;
+}
+.sl-popover[data-side='bottom'][data-align='end']::after {
+  background-position: left top;
+}
+.sl-popover[data-side='left']::after {
+  right: calc(-1 * var(--line) - var(--trigger-width));
+  background-position: right bottom;
+}
+.sl-popover[data-side='left'][data-align='end']::after {
+  background-position: right top;
+}
+.sl-popover[data-side='right']::after {
+  left: calc(-1 * var(--line) - var(--trigger-width));
+  background-position: left bottom;
+}
+.sl-popover[data-side='right'][data-align='end']::after {
+  background-position: left top;
+}
+
+/* Color picker: a pad of one hue over a hue line. --x and --y, 0 to 1, place the pad's cursor. */
+.sl-color-picker {
+  display: grid;
+  gap: var(--gap);
+  width: calc(220px + 2 * var(--line));
+}
+.sl-color-pad {
+  position: relative;
+  height: calc(140px + 2 * var(--line));
+  border: var(--line) solid var(--black);
+  cursor: crosshair;
+  touch-action: none;
+}
+.sl-color-pad > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sl-color-cursor {
+  position: absolute;
+  top: calc(var(--y, 0) * 100%);
+  left: calc(var(--x, 0) * 100%);
+  width: 12px;
+  height: 12px;
+  border: var(--line) solid var(--black);
+  outline: 1px solid var(--white);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.sl-color-pad:is(:focus-visible, [data-state='focus']) {
+  outline: var(--line) solid var(--black);
+  outline-offset: var(--line);
+}
+
+/* Hover shows only where a pointer can hover, and never on what is selected, disabled, pressed or open. */
+.sl-button[data-state='hover']:not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-expanded='true']),
+.sl-radio[aria-orientation='vertical'] > .sl-radio-option[data-state='hover']:not(:disabled, [aria-disabled='true'], [aria-checked='true']),
+.sl-checkbox[data-state='hover'] .sl-checkbox-box:not(:disabled, [aria-disabled='true'], [aria-checked='true']),
+.sl-slider-thumb[data-state='hover'] .sl-slider-face,
+.sl-grip[data-state='hover'] {
+  background: var(--white);
+}
+.sl-button.sl-button-inverse[data-state='hover']:not(:disabled, [aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--accent);
+}
+.sl-slider-filled .sl-slider-thumb[data-state='hover'] .sl-slider-face {
+  background: var(--fill);
+}
+.sl-radio:not([aria-orientation='vertical']) > .sl-radio-option[data-state='hover']:not(:disabled, [aria-disabled='true'], [aria-checked='true']) {
+  padding: var(--lift) calc(var(--edge) - var(--lift)) 0 calc(var(--edge) + var(--lift));
+  box-shadow: inset var(--lift) var(--lift) 0 var(--black);
+}
+.sl-radio:not([aria-orientation='vertical']) > .sl-radio-option.sl-glyph[data-state='hover']:not(:disabled, [aria-disabled='true'], [aria-checked='true']) {
+  padding: var(--lift) 0 0 var(--lift);
+}
+.sl-tile[data-state='hover']:not([aria-pressed='true'], [aria-checked='true']) {
+  translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+  box-shadow: var(--shadow-lifted);
+}
+.sl-swatch[data-state='hover'] {
+  z-index: 2;
+}
+.sl-swatch[data-state='hover']::before {
+  inset: calc(-1 * var(--offset));
+}
+@media (hover: hover) {
+  .sl-button:hover:not(:disabled, :active, [aria-disabled='true'], [aria-pressed='true'], [aria-expanded='true'], [data-state='pressed']),
+  .sl-radio[aria-orientation='vertical'] > .sl-radio-option:hover:not(:disabled, [aria-disabled='true'], [aria-checked='true']),
+  .sl-checkbox:hover .sl-checkbox-box:not(:disabled, [aria-disabled='true'], [aria-checked='true']),
+  .sl-slider-thumb:hover .sl-slider-face,
+  .sl-grip:hover:not(:active, [data-state='pressed']) {
+    background: var(--white);
+  }
+  .sl-button.sl-button-inverse:hover:not(:disabled, :active, [aria-pressed='true'], [aria-expanded='true'], [data-state='pressed']) {
+    background: var(--accent);
+  }
+  .sl-slider-filled .sl-slider-thumb:hover .sl-slider-face {
+    background: var(--fill);
+  }
+  .sl-radio:not([aria-orientation='vertical']) > .sl-radio-option:hover:not(:disabled, [aria-disabled='true'], [aria-checked='true']) {
+    padding: var(--lift) calc(var(--edge) - var(--lift)) 0 calc(var(--edge) + var(--lift));
+    box-shadow: inset var(--lift) var(--lift) 0 var(--black);
+  }
+  .sl-radio:not([aria-orientation='vertical']) > .sl-radio-option.sl-glyph:hover:not(:disabled, [aria-disabled='true'], [aria-checked='true']) {
+    padding: var(--lift) 0 0 var(--lift);
+  }
+  .sl-tile:hover:not(:active, [aria-pressed='true'], [aria-checked='true'], [data-state='pressed']) {
+    translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+    box-shadow: var(--shadow-lifted);
+  }
+  .sl-swatch:hover {
+    z-index: 2;
+  }
+  .sl-swatch:hover::before {
+    inset: calc(-1 * var(--offset));
+  }
+}

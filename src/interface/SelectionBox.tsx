@@ -39,7 +39,7 @@ function Grip({ box: boxRef, frame, grip }: { box: RefObject<Box | null>; frame:
   return (
     <button
       aria-label="scale and turn the selected design"
-      className="absolute top-full left-full size-target -translate-1/2 cursor-grab touch-none p-[calc((var(--spacing-target)-var(--spacing-swatch))/2)] active:cursor-grabbing"
+      className="sl-grip absolute top-full left-full -m-[calc(var(--swatch)/2)]"
       onPointerDown={(event) => {
         const box = boxRef.current
         if (!box) return
@@ -51,9 +51,7 @@ function Grip({ box: boxRef, frame, grip }: { box: RefObject<Box | null>; frame:
       }}
       onPointerUp={grip.end}
       onPointerCancel={grip.end}
-    >
-      <span className="sl-slider-face block size-full" />
-    </button>
+    />
   )
 }
 
@@ -117,7 +115,7 @@ export function SelectionBox({
             <div className="flex gap-gap">
               <FlipButtons flip={decal.flip} onFlip={onFlip} />
             </div>
-            <button aria-label="delete the selected design" className="sl-button px-0 font-sign text-sign" onClick={onDelete}>
+            <button aria-label="delete the selected design" className="sl-button sl-glyph" onClick={onDelete}>
               {DELETE}
             </button>
           </div>

@@ -1,48 +1,38 @@
 @import 'tailwindcss';
 @import '@fontsource/special-elite/400.css';
+/* Sleeve, version 42, as its artifact gives it: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. See docs/adr/0004. In a layer, so a utility can place or size a Sleeve element. */
+@import './sleeve/tokens.css' layer(components);
+@import './sleeve/bundle.css' layer(components);
 
-/* Sleeve: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. Names and values as it gives them. */
-@theme {
+/* Tailwind's names for Sleeve's custom properties. Inline, as Sleeve's own `--text-base` and `--font-text` share a name with a Tailwind theme key. */
+@theme inline {
   --color-*: initial;
-  --color-black: #000;
-  --color-white: #fff;
-  /* Each original mixed with white until black text on it reaches APCA Lc 75; an Accent already past it is unmixed. */
-  /* Pantone 17-5024 TCX Teal Blue. */
-  --color-teal-blue: #a5d2d1;
-  --color-yellow-iris: #eee78e;
-  --color-hot-pink: #f4bacb;
-  /* Pantone 17-0000 TCX Frost Gray, then to the nearest web-safe grey. */
-  --color-frost-grey: #ccc;
-  /* Pantone 11-0907 TCX Pearled Ivory. */
-  --color-pearled-ivory: #f0dfcc;
+  --color-black: var(--black);
+  --color-white: var(--white);
+  --color-accent: var(--accent);
+  --color-teal-blue: var(--teal-blue);
+  --color-yellow-iris: var(--yellow-iris);
+  --color-hot-pink: var(--hot-pink);
+  --color-frost-grey: var(--frost-grey);
+  --color-pearled-ivory: var(--pearled-ivory);
 
   --radius-*: initial;
-
   --font-*: initial;
-  --font-text: 'Special Elite', serif;
-  --default-font-family: var(--font-text);
-  /* Special Elite has no ♀, ♂, ✕ or ✥; glyphs are system font characters, an exception to Sleeve's one size. */
-  --font-sign: system-ui, sans-serif;
   --text-*: initial;
-  --text-base: 16px;
-  --text-base--line-height: 1.1;
-  --text-sign: 24px;
-  --text-sign--line-height: 1;
+  --shadow-*: initial;
 
-  --spacing-inset: 4px;
-  --spacing-gap: 12px;
-  --spacing-edge: 16px;
-  --spacing-swatch: 28px;
-  --spacing-target: 44px;
-  /* Sleeve's is 56px. */
-  --spacing-tile: 90px;
+  --spacing-inset: var(--inset);
+  --spacing-gap: var(--gap);
+  --spacing-edge: var(--edge);
+  --spacing-swatch: var(--swatch);
+  --spacing-target: var(--target);
+}
+
+/* The Try-on's own layout, which Sleeve does not hold. */
+@theme {
   --spacing-spine: 112px;
   /* Two tiles, the gap between them and an edge on each side. */
   --spacing-column: 224px;
-
-  --shadow-*: initial;
-  --shadow-raised: var(--offset) var(--offset) 0 var(--color-black);
-  --shadow-lifted: var(--lift) var(--lift) 0 var(--color-black);
 
   --breakpoint-*: initial;
   /* From here the spine shows and the Design strip moves to a column beside the canvas. */
@@ -54,31 +44,6 @@
       opacity: 0;
     }
   }
-}
-
-@theme inline {
-  --color-accent: var(--accent);
-}
-
-/* The Accent is set on <html> so Base UI popups, portalled to <body>, follow it too. */
-:root {
-  --accent: var(--color-teal-blue);
-  --line: 2px;
-  --offset: 4px;
-  --lift: 2px;
-  --opacity-disabled: 0.4;
-}
-:root[data-accent='yellow-iris'] {
-  --accent: var(--color-yellow-iris);
-}
-:root[data-accent='hot-pink'] {
-  --accent: var(--color-hot-pink);
-}
-:root[data-accent='frost-grey'] {
-  --accent: var(--color-frost-grey);
-}
-:root[data-accent='pearled-ivory'] {
-  --accent: var(--color-pearled-ivory);
 }
 
 @utility border-line {
@@ -101,178 +66,27 @@
   border-right-width: var(--line);
 }
 
-/* Sleeve's Button: Accent paper, black border and label, raised; selected flips. */
-@utility sl-button {
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--spacing-target);
-  min-height: var(--spacing-target);
-  padding: 0 var(--spacing-edge);
-  border: var(--line) solid var(--color-black);
-  background: var(--accent);
-  color: var(--color-black);
-  box-shadow: var(--shadow-raised);
-  cursor: pointer;
-  &:is(:active, [data-popup-open]):not(:disabled) {
-    translate: var(--offset) var(--offset);
-    box-shadow: none;
-  }
-  &:is([aria-pressed='true'], [data-checked]) {
-    background: var(--color-black);
-    color: var(--accent);
-  }
-}
-
-/* Sleeve's Tile and Swatch: flat at rest, raised when selected, dropped flat while pressed. */
-@utility sl-tile {
-  flex: none;
-  width: var(--spacing-tile);
-  height: var(--spacing-tile);
-  padding: var(--spacing-inset);
-  border: var(--line) solid var(--color-black);
-  cursor: pointer;
-  &[aria-pressed='true'] {
-    translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
-    box-shadow: var(--shadow-raised);
-  }
-  &:active:not(:disabled) {
-    translate: none;
-    box-shadow: none;
-  }
-}
-
-@utility sl-swatch {
-  width: var(--spacing-swatch);
-  height: var(--spacing-swatch);
-  padding: 0;
-  border: var(--line) solid var(--color-black);
-  cursor: pointer;
-  &[aria-pressed='true'] {
-    translate: calc(-1 * var(--offset)) calc(-1 * var(--offset));
-    box-shadow: var(--shadow-raised);
-  }
-  &:active {
-    translate: none;
-    box-shadow: none;
-  }
-}
-
-/* Sleeve's Slider: a black line with a swatch-sized square on it; a press anywhere on the line moves the square there. */
-@utility sl-slider-control {
-  cursor: pointer;
-}
-
-/* Base UI places the thumb with `translate`, so the face inside it carries the press travel. */
-@utility sl-slider-thumb {
-  display: grid;
-  width: var(--spacing-swatch);
-  height: var(--spacing-swatch);
-  cursor: grab;
-  outline: none;
-  /* The hit area grows to a target; rows are a target tall, so neighbours meet without overlapping. */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: calc((var(--spacing-swatch) - var(--spacing-target)) / 2);
-  }
-}
-
-@utility sl-slider-face {
-  border: var(--line) solid var(--color-black);
-  background: var(--accent);
-  box-shadow: var(--shadow-raised);
-}
-
-/* Sleeve's Color picker pad, which the Skin tone pad shares; its size is the field's, inside the border. The cursor is the one mark on it. */
-@utility sl-color-pad {
-  position: relative;
-  box-sizing: content-box;
-  width: 220px;
-  height: 140px;
-  border: var(--line) solid var(--color-black);
-  cursor: crosshair;
-  touch-action: none;
-}
-
-@utility sl-color-cursor {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: var(--line) solid var(--color-black);
-  outline: 1px solid var(--color-white);
-  translate: -50% -50%;
-  pointer-events: none;
-}
-
-/* Scanner drag: 256 px of 1-bit black on transparent, at one image pixel per CSS pixel. Never under text. */
-@utility grain {
-  background: url('./scanner-drag.png') 0 0 / 256px 256px, var(--accent);
-  image-rendering: pixelated;
-}
-
+/* What Base UI needs and Sleeve does not state. */
 @layer base {
-  html {
-    background: var(--accent);
-    color: var(--color-black);
-    overscroll-behavior: none;
-  }
-
-  /* On body, not html, so 1rem stays 16px for Tailwind's rem-based defaults. */
   body {
-    font-size: var(--text-base);
-    line-height: var(--text-base--line-height);
-    /* Base UI: iOS 26 Safari backdrops need it to cover the visual viewport after a scroll. */
+    /* iOS 26 Safari backdrops need it to cover the visual viewport after a scroll. */
     position: relative;
   }
 
-  /* Base UI: a stacking context so portalled popups always sit above the page. */
+  /* A stacking context so portalled popups always sit above the page. */
   #root {
     isolation: isolate;
   }
-
-  :is(button, a, [role='button'], [tabindex]):focus-visible {
-    outline: var(--line) solid var(--color-black);
-    outline-offset: var(--line);
-  }
-
-  button:disabled {
-    opacity: var(--opacity-disabled);
-    cursor: not-allowed;
-  }
 }
 
-/* The Accent picker's arrangement: white paper at rest, so a sample of the Accent shows on it; hover turns to the Accent. */
-.sl-button.sl-button-inverse:not([aria-pressed='true']) {
-  background: var(--color-white);
-}
-
-/* Sleeve's Slider, in states: pressed like a button; while dragging, the pointer has left the square, so the whole page shows it. */
-.sl-slider-thumb:is(:active, [data-dragging]) .sl-slider-face {
-  translate: var(--offset) var(--offset);
-  box-shadow: none;
-}
+/* Focus lands on the range input inside Base UI's thumb, not on the thumb. */
 .sl-slider-thumb:has(:focus-visible) .sl-slider-face {
-  outline: var(--line) solid var(--color-black);
+  outline: var(--line) solid var(--black);
   outline-offset: var(--line);
 }
+
+/* While dragging, the pointer may leave the thumb, so the whole page shows the closed hand. Outside a layer, so it beats every cursor. */
 :root:has(.sl-slider-thumb[data-dragging]),
 :root:has(.sl-slider-thumb[data-dragging]) * {
   cursor: grabbing;
-}
-
-/* Hover never shows on what is selected, disabled or pressed; only where a pointer can hover. */
-@media (hover: hover) {
-  .sl-button:hover:not(:disabled, :active, [aria-pressed='true'], [data-checked], [data-popup-open]) {
-    background: var(--color-white);
-  }
-  .sl-button.sl-button-inverse:hover:not(:disabled, :active, [aria-pressed='true'], [data-popup-open]) {
-    background: var(--accent);
-  }
-  .sl-slider-thumb:hover:not(:active, [data-dragging]) .sl-slider-face {
-    background: var(--color-white);
-  }
-  :is(.sl-tile, .sl-swatch):hover:not(:disabled, :active, [aria-pressed='true']) {
-    translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
-    box-shadow: var(--shadow-lifted);
-  }
 }

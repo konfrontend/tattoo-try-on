@@ -10,7 +10,7 @@ const NAMES: Record<keyof Flip, string> = { x: 'flip left to right', y: 'flip to
 
 export function FlipButtons({ flip, onFlip }: { flip: Flip; onFlip: (axis: keyof Flip) => void }) {
   return (['x', 'y'] as const).map((axis) => (
-    <button key={axis} aria-label={NAMES[axis]} aria-pressed={flip[axis]} className="sl-button px-0 font-sign text-sign" onClick={() => onFlip(axis)}>
+    <button key={axis} aria-label={NAMES[axis]} aria-pressed={flip[axis]} className="sl-button sl-glyph" onClick={() => onFlip(axis)}>
       {GLYPHS[axis][flip[axis] ? 1 : 0]}
     </button>
   ))
