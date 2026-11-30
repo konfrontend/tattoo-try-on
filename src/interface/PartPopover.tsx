@@ -1,0 +1,33 @@
+import { useState } from 'react'
+import type { PaperDollDrawing } from '../doll-set'
+import type { Side } from '../try-on'
+import { PartPanel } from './PartPanel'
+import { ToolPopover } from './ToolPopover'
+
+/** The Body part picker behind its button. A part pick closes it; a side pick keeps it open, to pick from the other drawing. */
+export function PartPopover({
+  paperDoll,
+  bodyPart,
+  onBodyPart,
+  disabled,
+}: {
+  paperDoll: Record<Side, PaperDollDrawing>
+  bodyPart: { id: string; side: Side }
+  onBodyPart: (bodyPart: { id: string; side: Side }) => void
+  disabled?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <ToolPopover label="part" side="bottom" disabled={disabled} open={open} onOpenChange={setOpen} className="size-71">
+      <PartPanel
+        paperDoll={paperDoll}
+        bodyPart={bodyPart}
+        onBodyPart={(id) => {
+          onBodyPart({ id, side: bodyPart.side })
+          setOpen(false)
+        }}
+        onSide={(side) => onBodyPart({ id: bodyPart.id, side })}
+      />
+    </ToolPopover>
+  )
+}

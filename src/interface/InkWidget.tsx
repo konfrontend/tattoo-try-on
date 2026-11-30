@@ -8,7 +8,7 @@ import { ToolPopover } from './ToolPopover'
 const OPACITY = '◐︎'
 
 /**
- * The Selected Decal's Ink colour behind its sample, and beside it Opacity behind a glyph, on an upright slider that opens upward.
+ * The Selected Decal's Ink colour behind its sample, and beside it Opacity behind a glyph, on an upright slider.
  * `picked` is false while the Decal shows its Design's own colours; `color` is then its Ink's own black or white.
  */
 export function InkWidget({
@@ -16,6 +16,8 @@ export function InkWidget({
   picked,
   onColor,
   onReset,
+  side,
+  align,
   opacity,
   onOpacity,
 }: {
@@ -23,12 +25,15 @@ export function InkWidget({
   picked: boolean
   onColor: (color: Color) => void
   onReset: () => void
+  /** Where both panels open from their buttons. */
+  side: 'top' | 'bottom'
+  align: 'start' | 'end'
   opacity: number
   onOpacity: (opacity: number) => void
 }) {
   return (
     <div className="flex gap-gap">
-      <ToolPopover label={<ColorSample color={color} />} name="ink color" side="top" align="start">
+      <ToolPopover label={<ColorSample color={color} />} name="ink color" side={side} align={align}>
         <div className="grid justify-items-start gap-gap">
           <ColorPicker color={color} onColor={onColor} />
           {picked && (
@@ -38,7 +43,7 @@ export function InkWidget({
           )}
         </div>
       </ToolPopover>
-      <ToolPopover label={OPACITY} name="opacity" side="top" align="start" className="p-inset">
+      <ToolPopover label={OPACITY} name="opacity" side={side} align={align} className="p-inset">
         <Slider.Root
           value={Math.round(opacity * 100)}
           min={MIN_OPACITY * 100}

@@ -11,7 +11,7 @@ import { ColorSample } from './ColorPicker'
 import { DesignStrip } from './DesignStrip'
 import { GestureModeToggle } from './GestureModeToggle'
 import { InkWidget } from './InkWidget'
-import { PartPanel } from './PartPanel'
+import { PartPopover } from './PartPopover'
 import { AccentPicker, AccentSwatch } from './AccentPicker'
 import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
@@ -45,7 +45,6 @@ export function App() {
   const [tone, setTone] = useState(START_SKIN_TONE)
   const [background, setBackground] = useState(START_BACKGROUND)
   const [print, setPrint] = useState<Promise<Blob> | null>(null)
-  const [partOpen, setPartOpen] = useState(false)
   /** The Ink colour last picked for each Decal, by id; the snapshot keeps only its hex, which loses the hue of a grey. */
   const [inks, setInks] = useState<Record<string, Color>>({})
   const placeSelection = useRef<((box: Box | null) => void) | null>(null)
@@ -90,6 +89,8 @@ export function App() {
         tryOn?.setInkColor(selected.id, next.hex)
       }}
       onReset={() => tryOn?.setInkColor(selected.id, null)}
+      side={wide ? 'bottom' : 'top'}
+      align={wide ? 'end' : 'start'}
       opacity={selected.opacity}
       onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)}
     />
@@ -191,18 +192,12 @@ export function App() {
           </div>
           <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
             <GestureModeToggle mode={snapshot.mode} disabled={!snapshot.selectedId} onMode={(mode) => tryOn?.setMode(mode)} />
-            <ToolPopover label="part" side="bottom" disabled={!ready} open={partOpen} onOpenChange={setPartOpen} className="size-71">
-              <PartPanel
-                paperDoll={paperDoll}
-                bodyPart={snapshot.bodyPart}
-                onBodyPart={(id) => {
-                  tryOn?.setBodyPart(id, snapshot.bodyPart.side)
-                  setPartOpen(false)
-                }}
-                // Keeps the popover open, to pick from the other drawing.
-                onSide={(side) => tryOn?.setBodyPart(snapshot.bodyPart.id, side)}
-              />
-            </ToolPopover>
+            <PartPopover
+              paperDoll={paperDoll}
+              bodyPart={snapshot.bodyPart}
+              onBodyPart={({ id, side }) => tryOn?.setBodyPart(id, side)}
+              disabled={!ready}
+            />
           </div>
           {/* Body sits on the side away from the Ink widget, which heads the Design column when wide. */}
           <div className="absolute bottom-edge left-edge">{wide ? body : inkWidget}</div>
