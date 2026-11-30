@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, test } from 'vitest'
 import type { PaperDollDrawing } from '../doll-set'
-import type { Side } from '../try-on'
+import type { TryOnSnapshot } from '../try-on'
 import { PartPopover } from './PartPopover'
 
 const DRAWING: PaperDollDrawing = {
@@ -16,7 +16,7 @@ const DRAWING: PaperDollDrawing = {
 }
 
 function Part() {
-  const [bodyPart, setBodyPart] = useState<{ id: string; side: Side }>({ id: 'head', side: 'front' })
+  const [bodyPart, setBodyPart] = useState<TryOnSnapshot['bodyPart']>({ id: 'head', side: 'front' })
   return <PartPopover paperDoll={{ front: DRAWING, back: DRAWING }} bodyPart={bodyPart} onBodyPart={setBodyPart} />
 }
 

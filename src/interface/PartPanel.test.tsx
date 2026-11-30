@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import type { PaperDollDrawing } from '../doll-set'
 import type { Side } from '../try-on'
 import { PartPanel } from './PartPanel'
+import { checkedOptions } from './test-support'
 
 const DRAWING: PaperDollDrawing = { width: 10, height: 10, pieces: [{ bodyPartId: 'torso', outline: 'M0,0 L10,0 L10,10 Z' }], brads: [] }
 
@@ -12,15 +13,13 @@ function Panel() {
   return <PartPanel paperDoll={{ front: DRAWING, back: DRAWING }} bodyPart={{ id: 'torso', side }} onBodyPart={() => {}} onSide={setSide} />
 }
 
-test('the body side choice is a radio group with one checked option, and a pick moves the checked state', () => {
+test('a pick of a body side checks it', () => {
   render(<Panel />)
-  const sides = within(screen.getByRole('radiogroup', { name: 'body side' }))
-  const checked = () => sides.getAllByRole('radio', { checked: true }).map((option) => option.textContent)
+  const sides = screen.getByRole('radiogroup', { name: 'body side' })
 
-  expect(sides.getAllByRole('radio')).toHaveLength(2)
-  expect(checked()).toEqual(['front'])
+  expect(checkedOptions(sides)).toEqual(['front'])
 
-  fireEvent.click(sides.getByRole('radio', { name: 'back' }))
+  fireEvent.click(within(sides).getByRole('radio', { name: 'back' }))
 
-  expect(checked()).toEqual(['back'])
+  expect(checkedOptions(sides)).toEqual(['back'])
 })

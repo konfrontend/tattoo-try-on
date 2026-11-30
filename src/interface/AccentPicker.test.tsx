@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { expect, test } from 'vitest'
 import { AccentSelect } from './AccentPicker'
 import type { Accent } from './AccentPicker'
+import { checkedOptions } from './test-support'
 
 function Select() {
   const [accent, setAccent] = useState<Accent>('teal-blue')
@@ -20,5 +21,15 @@ test('the Accent Select closes on a pick, its trigger then names the picked Acce
 
   fireEvent.click(trigger)
 
-  expect(screen.getAllByRole('radio', { checked: true }).map((option) => option.textContent)).toEqual(['hot pink'])
+  expect(checkedOptions(screen.getByRole('radiogroup', { name: 'accent' }))).toEqual(['hot pink'])
+})
+
+test('an arrow key in the Accent Select picks the next Accent and leaves the list open', () => {
+  render(<Select />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'teal blue' }))
+  fireEvent.keyDown(screen.getByRole('radio', { name: 'teal blue' }), { key: 'ArrowDown' })
+
+  expect(checkedOptions(screen.getByRole('radiogroup', { name: 'accent' }))).toEqual(['yellow iris'])
+  expect(screen.getByRole('button', { name: 'yellow iris' }).getAttribute('aria-expanded')).toBe('true')
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PaperDollDrawing } from '../doll-set'
-import type { Side } from '../try-on'
+import type { Side, TryOnSnapshot } from '../try-on'
 import { PartPanel } from './PartPanel'
 import { ToolPopover } from './ToolPopover'
 
@@ -12,8 +12,8 @@ export function PartPopover({
   disabled,
 }: {
   paperDoll: Record<Side, PaperDollDrawing>
-  bodyPart: { id: string; side: Side }
-  onBodyPart: (bodyPart: { id: string; side: Side }) => void
+  bodyPart: TryOnSnapshot['bodyPart']
+  onBodyPart: (bodyPart: TryOnSnapshot['bodyPart']) => void
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)

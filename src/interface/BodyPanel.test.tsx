@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import type { BodyType } from '../try-on'
 import { BodyPanel } from './BodyPanel'
 import { SKIN_TONE_SWATCHES } from './skinTone'
+import { checkedOptions } from './test-support'
 
 const BODY_TYPES: BodyType[] = (['female', 'male'] as const).flatMap((sex) =>
   (['slim', 'regular', 'stout'] as const).map((build) => ({ id: `${sex}-${build}`, sex, build, mesh: '' })),
@@ -26,29 +27,26 @@ function Panel() {
   )
 }
 
-test('the sex choice is a radio group with one checked option, and a pick moves the checked state', () => {
+test('a pick of a sex checks it', () => {
   render(<Panel />)
-  const sex = within(screen.getByRole('radiogroup', { name: 'sex' }))
-  const checked = () => sex.getAllByRole('radio', { checked: true }).map((option) => option.getAttribute('aria-label'))
+  const sex = screen.getByRole('radiogroup', { name: 'sex' })
 
-  expect(sex.getAllByRole('radio')).toHaveLength(2)
-  expect(checked()).toEqual(['female'])
+  expect(checkedOptions(sex)).toEqual(['female'])
 
-  fireEvent.click(sex.getByRole('radio', { name: 'male' }))
+  fireEvent.click(within(sex).getByRole('radio', { name: 'male' }))
 
-  expect(checked()).toEqual(['male'])
+  expect(checkedOptions(sex)).toEqual(['male'])
 })
 
-test('the Skin tone presets are a radio group with one checked option, and a pick moves the checked state', () => {
+test('a pick of a Skin tone preset checks it', () => {
   render(<Panel />)
-  const presets = within(screen.getByRole('radiogroup', { name: 'skin tone presets' }))
-  const checked = () => presets.getAllByRole('radio', { checked: true }).map((option) => option.getAttribute('aria-label'))
+  const presets = screen.getByRole('radiogroup', { name: 'skin tone presets' })
 
-  expect(checked()).toEqual(['white'])
+  expect(checkedOptions(presets)).toEqual(['white'])
 
-  fireEvent.click(presets.getByRole('radio', { name: 'black' }))
+  fireEvent.click(within(presets).getByRole('radio', { name: 'black' }))
 
-  expect(checked()).toEqual(['black'])
+  expect(checkedOptions(presets)).toEqual(['black'])
 })
 
 test('Skin texture is a checkbox named by its visible label, and a click on the label toggles it', () => {

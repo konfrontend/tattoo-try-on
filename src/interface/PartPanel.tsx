@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import type { PaperDollDrawing } from '../doll-set'
-import type { Side } from '../try-on'
+import type { Side, TryOnSnapshot } from '../try-on'
+import { RadioGroup } from './RadioGroup'
 
 const SIDES: Side[] = ['front', 'back']
 
@@ -51,7 +52,7 @@ export function PartPanel({
   onSide,
 }: {
   paperDoll: Record<Side, PaperDollDrawing>
-  bodyPart: { id: string; side: Side }
+  bodyPart: TryOnSnapshot['bodyPart']
   onBodyPart: (id: string) => void
   onSide: (side: Side) => void
 }) {
@@ -59,13 +60,14 @@ export function PartPanel({
     <div className="grid size-full grid-cols-[minmax(0,1fr)_auto] gap-gap">
       <PaperDoll drawing={paperDoll[bodyPart.side]} chosen={bodyPart.id} onPick={onBodyPart} />
       <div className="flex flex-col items-end justify-between gap-gap">
-        <div role="radiogroup" aria-label="body side" className="sl-radio">
-          {SIDES.map((side) => (
-            <button key={side} role="radio" aria-checked={side === bodyPart.side} className="sl-radio-option" onClick={() => onSide(side)}>
-              {side}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label="body side"
+          className="sl-radio"
+          options={SIDES}
+          value={bodyPart.side}
+          onValueChange={onSide}
+          option={(side) => ({ className: 'sl-radio-option', children: side })}
+        />
         <p className="text-right">{name(bodyPart.id)}</p>
       </div>
     </div>

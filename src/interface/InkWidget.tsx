@@ -3,6 +3,7 @@ import type { Color } from './color'
 import { ColorPicker, ColorSample } from './ColorPicker'
 import { SliderPopover } from './SliderPopover'
 import { ToolPopover } from './ToolPopover'
+import type { PopoverProps } from './ToolPopover'
 
 // A placeholder glyph, pending one written into Sleeve.
 const OPACITY = '◐︎'
@@ -26,8 +27,8 @@ export function InkWidget({
   onColor: (color: Color) => void
   onReset: () => void
   /** Where both panels open from their buttons. */
-  side: 'top' | 'bottom'
-  align: 'start' | 'end'
+  side: PopoverProps['side']
+  align: NonNullable<PopoverProps['align']>
   opacity: number
   onOpacity: (opacity: number) => void
 }) {

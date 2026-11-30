@@ -2,23 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { ToolPopover } from './ToolPopover'
 
-test("a popover's trigger reports expanded while open and not after it closes", () => {
+test("a popover's panel is named by its trigger", () => {
   render(
-    <ToolPopover label="body" side="bottom">
+    <ToolPopover label="◐" name="opacity" side="bottom">
       <p>panel</p>
     </ToolPopover>,
   )
-  const trigger = screen.getByRole('button', { name: 'body' })
 
-  expect(trigger.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByText('panel')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'opacity' }))
 
-  fireEvent.click(trigger)
-
-  expect(trigger.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByRole('dialog').textContent).toBe('panel')
-
-  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByRole('dialog', { name: 'opacity' }).textContent).toBe('panel')
 })

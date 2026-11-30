@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RadioGroup } from './RadioGroup'
 import { Popover } from './ToolPopover'
 
 const ACCENTS = [
@@ -21,20 +22,25 @@ function AccentName({ accent }: { accent: Accent }) {
   )
 }
 
-/** The Accents as a list, each with a sample of its paper: the one place two Accents show together. */
-export function AccentPicker({ accent, onAccent }: { accent: Accent; onAccent: (accent: Accent) => void }) {
+const ACCENT_IDS = ACCENTS.map(({ id }) => id)
+
+/** The Accents as a list, each with a sample of its paper: the one place two Accents show together. `onClick` is a pick that is not made by an arrow key. */
+export function AccentPicker({ accent, onAccent, onClick }: { accent: Accent; onAccent: (accent: Accent) => void; onClick?: () => void }) {
   return (
-    <div role="radiogroup" aria-label="accent" aria-orientation="vertical" className="sl-radio">
-      {ACCENTS.map(({ id }) => (
-        <button key={id} role="radio" aria-checked={id === accent} className="sl-radio-option" onClick={() => onAccent(id)}>
-          <AccentName accent={id} />
-        </button>
-      ))}
-    </div>
+    <RadioGroup
+      label="accent"
+      vertical
+      className="sl-radio"
+      options={ACCENT_IDS}
+      value={accent}
+      onValueChange={onAccent}
+      onClick={onClick}
+      option={(id) => ({ className: 'sl-radio-option', children: <AccentName accent={id} /> })}
+    />
   )
 }
 
-/** The Accent picker behind a button that names the Accent. A pick closes it. */
+/** The Accent picker behind a button that names the Accent. A pick closes it, but for one by an arrow key, which moves on through the list. */
 export function AccentSelect({ accent, onAccent }: { accent: Accent; onAccent: (accent: Accent) => void }) {
   const [open, setOpen] = useState(false)
   return (
@@ -55,13 +61,7 @@ export function AccentSelect({ accent, onAccent }: { accent: Accent; onAccent: (
       open={open}
       onOpenChange={setOpen}
     >
-      <AccentPicker
-        accent={accent}
-        onAccent={(next) => {
-          onAccent(next)
-          setOpen(false)
-        }}
-      />
+      <AccentPicker accent={accent} onAccent={onAccent} onClick={() => setOpen(false)} />
     </Popover>
   )
 }

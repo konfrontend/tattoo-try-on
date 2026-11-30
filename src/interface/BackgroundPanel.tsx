@@ -1,8 +1,7 @@
 import type { SkyboxChoice } from '../skyboxes'
 import type { Color } from './color'
 import { ColorPicker } from './ColorPicker'
-
-const TILE = 'sl-tile sl-tile-small'
+import { RadioGroup } from './RadioGroup'
 
 /** The Background choice: the solid colour, then each Skybox, as small Tiles. The Color picker shows while the colour is chosen. */
 export function BackgroundPanel({
@@ -21,27 +20,23 @@ export function BackgroundPanel({
 }) {
   return (
     <div className="grid gap-gap">
-      <div role="radiogroup" aria-label="background" className="grid grid-cols-4 gap-gap">
-        <button role="radio" title="color" aria-label="color" aria-checked={skybox === null} className={TILE} onClick={() => onSkybox(null)}>
-          <span className="size-full" style={{ background: color.hex }} />
-        </button>
-        {skyboxes.map(({ id, preview }) => {
-          const label = id.replaceAll('-', ' ')
-          return (
-            <button
-              key={id}
-              role="radio"
-              title={label}
-              aria-label={label}
-              aria-checked={id === skybox}
-              className={TILE}
-              onClick={() => onSkybox(id)}
-            >
-              <img src={preview} alt="" draggable={false} />
-            </button>
-          )
-        })}
-      </div>
+      <RadioGroup
+        label="background"
+        className="grid grid-cols-4 gap-gap"
+        options={[null, ...skyboxes.map(({ id }) => id)]}
+        value={skybox}
+        onValueChange={onSkybox}
+        option={(id) => {
+          const label = id?.replaceAll('-', ' ') ?? 'color'
+          const preview = skyboxes.find((choice) => choice.id === id)?.preview
+          return {
+            title: label,
+            'aria-label': label,
+            className: 'sl-tile sl-tile-small',
+            children: preview ? <img src={preview} alt="" draggable={false} /> : <span className="size-full" style={{ background: color.hex }} />,
+          }
+        }}
+      />
       {skybox === null && <ColorPicker color={color} onColor={onColor} />}
     </div>
   )

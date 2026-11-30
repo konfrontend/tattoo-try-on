@@ -2,6 +2,7 @@ import { Slider } from '@base-ui/react/slider'
 import { BUILDS } from '../try-on'
 import type { BodyType } from '../try-on'
 import { Pad } from './Pad'
+import { RadioGroup } from './RadioGroup'
 import { SKIN_TONE_SWATCHES, skinTone } from './skinTone'
 import type { SkinTone } from './skinTone'
 
@@ -16,20 +17,14 @@ function BodyTypePicker({ bodyTypes, bodyType, onBodyType }: { bodyTypes: BodyTy
   const pick = (sex: BodyType['sex'], build: BodyType['build']) => onBodyType(bodyTypes.find((type) => type.sex === sex && type.build === build)!.id)
   return (
     <div role="group" aria-label="body type" className="grid content-start gap-gap">
-      <div role="radiogroup" aria-label="sex" className="sl-radio justify-self-start">
-        {[...new Set(bodyTypes.map(({ sex }) => sex))].map((sex) => (
-          <button
-            key={sex}
-            role="radio"
-            aria-label={sex}
-            aria-checked={sex === current.sex}
-            className="sl-radio-option sl-glyph"
-            onClick={() => pick(sex, current.build)}
-          >
-            {SIGNS[sex]}
-          </button>
-        ))}
-      </div>
+      <RadioGroup
+        label="sex"
+        className="sl-radio justify-self-start"
+        options={[...new Set(bodyTypes.map(({ sex }) => sex))]}
+        value={current.sex}
+        onValueChange={(sex) => pick(sex, current.build)}
+        option={(sex) => ({ 'aria-label': sex, className: 'sl-radio-option sl-glyph', children: SIGNS[sex] })}
+      />
       <Slider.Root
         value={BUILDS.indexOf(current.build)}
         min={0}
@@ -87,19 +82,14 @@ export function BodyPanel({
           colorAt={toneAt}
           onPick={(undertone, depth) => onTone(skinTone(depth, undertone))}
         />
-        <div role="radiogroup" aria-label="skin tone presets" className="sl-swatches">
-          {SKIN_TONE_SWATCHES.map((swatch) => (
-            <button
-              key={swatch.label}
-              role="radio"
-              aria-label={swatch.label}
-              aria-checked={swatch.tone.hex === tone.hex}
-              className="sl-swatch"
-              style={{ background: swatch.tone.css }}
-              onClick={() => onTone(swatch.tone)}
-            />
-          ))}
-        </div>
+        <RadioGroup
+          label="skin tone presets"
+          className="sl-swatches"
+          options={SKIN_TONE_SWATCHES}
+          value={SKIN_TONE_SWATCHES.find((swatch) => swatch.tone.hex === tone.hex)}
+          onValueChange={(swatch) => onTone(swatch.tone)}
+          option={(swatch) => ({ 'aria-label': swatch.label, className: 'sl-swatch', style: { background: swatch.tone.css } })}
+        />
       </div>
     </div>
   )
