@@ -58,10 +58,10 @@ export function PartPanel({
   return (
     <div className="grid size-full grid-cols-[minmax(0,1fr)_auto] gap-gap">
       <PaperDoll drawing={paperDoll[bodyPart.side]} chosen={bodyPart.id} onPick={onBodyPart} />
-      <div className="flex flex-col items-stretch justify-between gap-gap">
-        <div className="flex flex-col gap-gap">
+      <div className="flex flex-col items-end justify-between gap-gap">
+        <div role="radiogroup" aria-label="body side" className="sl-radio">
           {SIDES.map((side) => (
-            <button key={side} aria-pressed={side === bodyPart.side} className="sl-button" onClick={() => onSide(side)}>
+            <button key={side} role="radio" aria-checked={side === bodyPart.side} className="sl-radio-option" onClick={() => onSide(side)}>
               {side}
             </button>
           ))}

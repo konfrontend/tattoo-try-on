@@ -7,7 +7,6 @@ import type { SkinTone } from './skinTone'
 
 // U+FE0E keeps iOS from drawing the signs as emoji.
 const SIGNS: Record<BodyType['sex'], string> = { female: '♀︎', male: '♂︎' }
-const TEXTURE = '\u2058\uFE0E'
 
 const toneAt = (undertone: number, depth: number) => skinTone(depth, undertone).css
 
@@ -17,15 +16,14 @@ function BodyTypePicker({ bodyTypes, bodyType, onBodyType }: { bodyTypes: BodyTy
   const pick = (sex: BodyType['sex'], build: BodyType['build']) => onBodyType(bodyTypes.find((type) => type.sex === sex && type.build === build)!.id)
   return (
     <div role="group" aria-label="body type" className="grid content-start gap-gap">
-      <div role="radiogroup" aria-label="sex" className="flex gap-gap">
+      <div role="radiogroup" aria-label="sex" className="sl-radio justify-self-start">
         {[...new Set(bodyTypes.map(({ sex }) => sex))].map((sex) => (
           <button
             key={sex}
             role="radio"
             aria-label={sex}
             aria-checked={sex === current.sex}
-            aria-pressed={sex === current.sex}
-            className="sl-button sl-glyph"
+            className="sl-radio-option sl-glyph"
             onClick={() => pick(sex, current.build)}
           >
             {SIGNS[sex]}
@@ -76,9 +74,10 @@ export function BodyPanel({
     <div className="flex gap-edge">
       <div className="flex flex-col items-start gap-gap">
         <BodyTypePicker bodyTypes={bodyTypes} bodyType={bodyType} onBodyType={onBodyType} />
-        <button aria-label="skin texture" aria-pressed={skinTexture} className="sl-button sl-glyph" onClick={() => onSkinTexture(!skinTexture)}>
-          {TEXTURE}
-        </button>
+        <label className="sl-checkbox">
+          <button role="checkbox" aria-checked={skinTexture} className="sl-checkbox-box" onClick={() => onSkinTexture(!skinTexture)} />
+          skin texture
+        </label>
       </div>
       <div className="sl-color-picker">
         <Pad
