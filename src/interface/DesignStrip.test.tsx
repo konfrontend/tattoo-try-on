@@ -1,0 +1,54 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import type { DesignsSnapshot } from '../designs'
+import { DesignStrip } from './DesignStrip'
+
+const DESIGNS: DesignsSnapshot = {
+  tiles: [
+    { id: 'my-rose', src: 'my-rose.png', ink: 'black', upload: true },
+    { id: 'feet', src: 'feet.png', ink: 'black', upload: false },
+  ],
+  full: false,
+}
+
+function strip(props: Partial<Parameters<typeof DesignStrip>[0]> = {}) {
+  return render(<DesignStrip designs={DESIGNS} disabled={false} full={false} onDesign={() => {}} onUpload={async () => null} onRemove={() => {}} {...props} />)
+}
+
+test('a Design Tile is a plain button that adds its Design and never reports a picked state', () => {
+  const onDesign = vi.fn()
+  strip({ onDesign })
+
+  for (const name of ['feet', 'your my rose', 'upload a design']) {
+    const tile = screen.getByRole('button', { name })
+    fireEvent.click(tile)
+    expect(tile.hasAttribute('aria-pressed')).toBe(false)
+    expect(tile.hasAttribute('aria-checked')).toBe(false)
+  }
+  expect(onDesign.mock.calls).toEqual([['feet'], ['my-rose']])
+})
+
+test('a Design Tile cannot be used while no Decal can be added', () => {
+  const onDesign = vi.fn()
+  strip({ full: true, onDesign })
+
+  const tile = screen.getByRole<HTMLButtonElement>('button', { name: 'feet' })
+  fireEvent.click(tile)
+
+  expect(tile.disabled).toBe(true)
+  expect(onDesign).not.toHaveBeenCalled()
+})
+
+test('removing an upload asks first, with plain buttons, and answers with the one used', async () => {
+  const answers: boolean[] = []
+  strip({ onRemove: async (_, confirm) => void answers.push(await confirm()) })
+
+  fireEvent.click(screen.getByRole('button', { name: 'remove your my rose' }))
+  await screen.findByRole('alertdialog', { name: 'remove upload' })
+  const remove = screen.getByRole('button', { name: 'remove' })
+
+  expect(remove.hasAttribute('aria-pressed')).toBe(false)
+
+  fireEvent.click(remove)
+  await vi.waitFor(() => expect(answers).toEqual([true]))
+})

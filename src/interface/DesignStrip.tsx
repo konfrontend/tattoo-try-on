@@ -98,7 +98,7 @@ export function DesignStrip({
             {upload && (
               <button
                 aria-label={`remove your ${name(id)}`}
-                className="glyph-small absolute top-0 right-0 grid size-6 place-items-center border-line border-black bg-accent"
+                className="sl-button sl-glyph sl-button-small absolute top-0 right-0"
                 onClick={() => onRemove(id, confirm)}
               >
                 {'\u2715\uFE0E'}
@@ -119,7 +119,7 @@ export function DesignStrip({
             <AlertDialog.Description>it is placed on the body. removing it takes it off too.</AlertDialog.Description>
             <div className="flex gap-gap">
               <AlertDialog.Close className="sl-button flex-1">keep</AlertDialog.Close>
-              <button aria-pressed className="sl-button flex-1" onClick={() => answer(true)}>
+              <button className="sl-button flex-1" onClick={() => answer(true)}>
                 remove
               </button>
             </div>
