@@ -12,56 +12,45 @@ const ACCENTS = [
 
 export type Accent = (typeof ACCENTS)[number]['id']
 
-function AccentName({ accent }: { accent: Accent }) {
-  const { label, swatch } = ACCENTS.find(({ id }) => id === accent)!
-  return (
-    <span className="flex items-center gap-gap">
-      <span className={`block size-4 border-line border-current ${swatch}`} />
-      {label}
-    </span>
-  )
+function Sample({ accent }: { accent: Accent }) {
+  return <span className={`sl-sample ${ACCENTS.find(({ id }) => id === accent)!.swatch}`} />
 }
 
-const ACCENT_IDS = ACCENTS.map(({ id }) => id)
-
-/** The Accents as a list, each with a sample of its paper: the one place two Accents show together. `onClick` is a pick that is not made by an arrow key. */
-export function AccentPicker({ accent, onAccent, onClick }: { accent: Accent; onAccent: (accent: Accent) => void; onClick?: () => void }) {
-  return (
-    <RadioGroup
-      label="accent"
-      vertical
-      className="sl-radio"
-      options={ACCENT_IDS}
-      value={accent}
-      onValueChange={onAccent}
-      onClick={onClick}
-      option={(id) => ({ className: 'sl-radio-option', children: <AccentName accent={id} /> })}
-    />
-  )
-}
-
-/** The Accent picker behind a button that names the Accent. A pick closes it, but for one by an arrow key, which moves on through the list. */
+/** The Accents as a list, each with a sample of its paper, behind a button with a sample of the picked one. A pick closes the list, but for one by an arrow key, which moves on through it. */
 export function AccentSelect({ accent, onAccent }: { accent: Accent; onAccent: (accent: Accent) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover
       label={
-        // Every name lies in the one cell, so the button is as wide as the longest and keeps its width on a pick.
-        <span className="grid">
-          {ACCENTS.map(({ id }) => (
-            <span key={id} aria-hidden={id !== accent} className={`col-start-1 row-start-1 ${id === accent ? '' : 'invisible'}`}>
-              <AccentName accent={id} />
-            </span>
-          ))}
-        </span>
+        <>
+          <Sample accent={accent} />
+          <span className="sl-label">theme</span>
+        </>
       }
       side="bottom"
       align="start"
-      inverse
+      flush
       open={open}
       onOpenChange={setOpen}
     >
-      <AccentPicker accent={accent} onAccent={onAccent} onClick={() => setOpen(false)} />
+      <RadioGroup
+        label="accent"
+        vertical
+        className="sl-radio"
+        options={ACCENTS.map(({ id }) => id)}
+        value={accent}
+        onValueChange={onAccent}
+        onClick={() => setOpen(false)}
+        option={(id) => ({
+          className: 'sl-radio-option',
+          children: (
+            <>
+              <Sample accent={id} />
+              <span className="sl-label">{ACCENTS.find((each) => each.id === id)!.label}</span>
+            </>
+          ),
+        })}
+      />
     </Popover>
   )
 }

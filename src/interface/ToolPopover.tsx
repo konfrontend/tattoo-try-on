@@ -1,74 +1,62 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import { useId, useMemo } from 'react'
-import type { ReactNode, Ref } from 'react'
+import { useId } from 'react'
+import type { ReactNode } from 'react'
+
+/** Sleeve's `gap`, in px: how far a panel stands from its button. */
+const APART = 12
+/** Sleeve's `edge`, in px: how far a panel keeps from the window's sides. */
+const EDGE = 16
+/** Sleeve's `line`, in px. */
+const LINE = 2
+
+const STANDING = { sideOffset: APART, collisionPadding: EDGE, collisionAvoidance: { side: 'flip', align: 'shift', fallbackAxisSide: 'none' } } as const
+// The line round a Strip is drawn outside it, so the panel's own line lies on it.
+const FLUSH = { alignOffset: -LINE, collisionPadding: 0, collisionAvoidance: { side: 'flip', align: 'none', fallbackAxisSide: 'none' } } as const
 
 export interface PopoverProps {
   label: ReactNode
-  /** The accessible name of a glyph button. */
+  /** The accessible name and the tooltip, where the label does not say enough. */
   name?: string
+  /** The label is one glyph. */
+  glyph?: boolean
   /** The side of the button the panel opens on. It flips to the opposite side when that one has no room. */
-  side: 'top' | 'bottom'
-  /** The edge of the button and of the panel that stay flush. */
+  side: 'top' | 'bottom' | 'left'
+  /** The edge of the button and of the panel that are flush, where there is room. */
   align?: 'start' | 'end'
+  /** The panel hangs from its button with no gap, as a Select's does. */
+  flush?: boolean
   disabled?: boolean
-  /** White paper at rest. */
-  inverse?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** What the button does with the pointer, before it opens or closes the panel. */
-  trigger?: Pick<BasePopover.Trigger.Props, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onClick'>
-  /** Where the panel's top left corner is in the viewport while the panel stands alone, off its button. */
-  unattachedAt?: { x: number; y: number } | null
-  /** The panel's element, set after everything the panel holds. */
-  panel?: Ref<HTMLDivElement>
+  /** Added to the panel. */
+  className?: string
   children: ReactNode
 }
 
-/**
- * A button and the panel that opens from it and forms one box with it. `label` is a glyph or a swatch when `name` is given.
- * The panel holds `children` as they are: a Sleeve popover body, or a Radio list that fills it.
- */
-export function Popover({ label, name, side, align = 'end', disabled, inverse, open, onOpenChange, trigger, unattachedAt, panel, children }: PopoverProps) {
+/** A button of a Strip and the panel that opens from it. The panel holds `children` as they are: a Sleeve popover body, or a Radio list that fills it. */
+export function Popover({ label, name, glyph, side, align = 'end', flush, disabled, open, onOpenChange, className = '', children }: PopoverProps) {
   const triggerId = useId()
-  const x = unattachedAt?.x
-  const y = unattachedAt?.y
-  const point = useMemo(() => (x === undefined || y === undefined ? undefined : { getBoundingClientRect: () => new DOMRect(x, y) }), [x, y])
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
-      <BasePopover.Trigger {...trigger} id={triggerId} disabled={disabled} aria-label={name} className={`sl-button ${name ? 'sl-glyph' : ''} ${inverse ? 'sl-button-inverse' : ''}`}>
+      <BasePopover.Trigger id={triggerId} disabled={disabled} aria-label={name} title={name} className={`sl-button ${glyph ? 'sl-glyph' : ''}`}>
         {label}
       </BasePopover.Trigger>
       <BasePopover.Portal>
-        {point ? (
-          <BasePopover.Positioner anchor={point} side="bottom" align="start" collisionPadding={16} collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}>
-            {/* Sleeve reads `data-side` on a panel as attached, and Base UI sets it on every popup. */}
-            <BasePopover.Popup ref={panel} aria-labelledby={triggerId} className="sl-popover outline-none" render={(props) => <div {...props} data-side={undefined} />}>
-              {children}
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        ) : (
-          // No align avoidance: Base UI then neither shifts the panel along the button's edge nor flips its alignment.
-          <BasePopover.Positioner side={side} align={align} collisionPadding={16} collisionAvoidance={{ side: 'flip', align: 'none', fallbackAxisSide: 'none' }}>
-            {/* Base UI sets `data-side` and `data-align` on the popup, and the button's size and the room left on the positioner. */}
-            <BasePopover.Popup
-              ref={panel}
-              aria-labelledby={triggerId}
-              className="sl-popover max-h-(--available-height) max-w-(--available-width) outline-none [--trigger-height:var(--anchor-height)] [--trigger-width:var(--anchor-width)]"
-            >
-              {children}
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        )}
+        <BasePopover.Positioner side={side} align={align} {...(flush ? FLUSH : STANDING)}>
+          <BasePopover.Popup aria-labelledby={triggerId} className={`sl-popover max-h-(--available-height) max-w-(--available-width) outline-none ${className}`}>
+            {children}
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
       </BasePopover.Portal>
     </BasePopover.Root>
   )
 }
 
-/** A Popover over the canvas whose panel pads its content. `className` goes on the padded body, which scrolls when the panel has no room. */
-export function ToolPopover({ className = '', children, ...popover }: PopoverProps & { className?: string }) {
+/** A Popover whose panel pads its content, which scrolls when the panel has no room. */
+export function ToolPopover({ children, ...popover }: PopoverProps) {
   return (
     <Popover {...popover}>
-      <div className={`sl-popover-body ${className}`}>{children}</div>
+      <div className="sl-popover-body">{children}</div>
     </Popover>
   )
 }

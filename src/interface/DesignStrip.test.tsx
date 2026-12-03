@@ -12,7 +12,7 @@ const DESIGNS: DesignsSnapshot = {
 }
 
 function strip(props: Partial<Parameters<typeof DesignStrip>[0]> = {}) {
-  return render(<DesignStrip designs={DESIGNS} disabled={false} full={false} onDesign={() => {}} onUpload={async () => null} onRemove={() => {}} {...props} />)
+  return render(<DesignStrip designs={DESIGNS} disabled={false} full={false} onDesign={() => {}} onUpload={async () => null} onRemove={() => {}} selected={false} onDelete={() => {}} {...props} />)
 }
 
 test('a Design Tile is a plain button that adds its Design and never reports a picked state', () => {
@@ -51,4 +51,17 @@ test('removing an upload asks first, with plain buttons, and answers with the on
 
   fireEvent.click(remove)
   await vi.waitFor(() => expect(answers).toEqual([true]))
+})
+
+test('Delete is offered only with a Selected Decal, and deletes it', () => {
+  const onDelete = vi.fn()
+  const { unmount } = strip({ onDelete })
+
+  expect(screen.queryByRole('button', { name: 'delete the selected design' })).toBeNull()
+
+  unmount()
+  strip({ onDelete, selected: true })
+  fireEvent.click(screen.getByRole('button', { name: 'delete the selected design' }))
+
+  expect(onDelete).toHaveBeenCalledOnce()
 })

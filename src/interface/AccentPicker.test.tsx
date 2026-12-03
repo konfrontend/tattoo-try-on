@@ -10,16 +10,17 @@ function Select() {
   return <AccentSelect accent={accent} onAccent={setAccent} />
 }
 
-test('the Accent Select closes on a pick, its trigger then names the picked Accent, and the list marks it when opened again', () => {
+const trigger = () => screen.getByRole('button', { name: 'theme' })
+
+test('the Accent Select closes on a pick, and its list marks the picked Accent when opened again', () => {
   render(<Select />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'teal blue' }))
+  fireEvent.click(trigger())
   fireEvent.click(screen.getByRole('radio', { name: 'hot pink' }))
 
-  const trigger = screen.getByRole('button', { name: 'hot pink' })
-  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(trigger().getAttribute('aria-expanded')).toBe('false')
 
-  fireEvent.click(trigger)
+  fireEvent.click(trigger())
 
   expect(checkedOptions(screen.getByRole('radiogroup', { name: 'accent' }))).toEqual(['hot pink'])
 })
@@ -27,9 +28,9 @@ test('the Accent Select closes on a pick, its trigger then names the picked Acce
 test('an arrow key in the Accent Select picks the next Accent and leaves the list open', () => {
   render(<Select />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'teal blue' }))
+  fireEvent.click(trigger())
   fireEvent.keyDown(screen.getByRole('radio', { name: 'teal blue' }), { key: 'ArrowDown' })
 
   expect(checkedOptions(screen.getByRole('radiogroup', { name: 'accent' }))).toEqual(['yellow iris'])
-  expect(screen.getByRole('button', { name: 'yellow iris' }).getAttribute('aria-expanded')).toBe('true')
+  expect(trigger().getAttribute('aria-expanded')).toBe('true')
 })

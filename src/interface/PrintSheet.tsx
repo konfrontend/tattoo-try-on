@@ -70,11 +70,11 @@ export function PrintSheet({ print, onClose }: { print: Promise<Blob>; onClose: 
           {ready && (
             <div className="mx-auto flex w-full max-w-80 gap-gap">
               <a href={encoding.url} download={FILE_NAME} className={BUTTON}>
-                save
+                <span className="sl-label">save</span>
               </a>
               {shareable && (
                 <button className={BUTTON} onClick={() => share(encoding.file)}>
-                  share
+                  <span className="sl-label">share</span>
                 </button>
               )}
             </div>

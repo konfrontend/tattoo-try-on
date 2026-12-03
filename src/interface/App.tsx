@@ -7,13 +7,16 @@ import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
 import type { Color } from './color'
-import { ColorSample } from './ColorPicker'
+import { DecalMenu } from './DecalMenu'
+import { DecalTools } from './DecalTools'
 import { DesignStrip } from './DesignStrip'
-import { InkWidget } from './InkWidget'
+import { InkPopover } from './InkPopover'
+import { OpacityPopover } from './OpacityPopover'
 import { PartPopover } from './PartPopover'
-import { AccentPicker, AccentSelect } from './AccentPicker'
+import { AccentSelect } from './AccentPicker'
 import type { Accent } from './AccentPicker'
 import { PrintSheet } from './PrintSheet'
+import { SkinPanel } from './SkinPanel'
 import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
 import { SelectionBox } from './SelectionBox'
@@ -35,6 +38,13 @@ const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
 const designs = createDesigns()
 
+/** Where a Strip's hit areas grow to a target: over the canvas. */
+const REACH = {
+  down: '[--reach:0_0_calc(var(--band)-var(--target))]',
+  up: '[--reach:calc(var(--band)-var(--target))_0_0]',
+  left: '[--reach:0_0_0_calc(var(--band)-var(--target))]',
+}
+
 function Cursor({ className = '' }: { className?: string }) {
   return <span className={`inline-block h-[1.1em] w-[1ch] animate-blink bg-accent ${className}`} />
 }
@@ -47,6 +57,8 @@ export function App() {
   /** The Ink colour last picked for each Decal, by id; the snapshot keeps only its hex, which loses the hue of a grey. */
   const [inks, setInks] = useState<Record<string, Color>>({})
   const placeSelection = useRef<((box: Box | null) => void) | null>(null)
+  /** The Try-on's last selection box. */
+  const selectionBox = useRef<Box | null>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     dollSet,
     bodyType: START_BODY_TYPE,
@@ -54,7 +66,10 @@ export function App() {
     bodyPart: START_BODY_PART,
     background: START_BACKGROUND.hex,
     skyboxes,
-    onSelectionBox: (box) => placeSelection.current?.(box),
+    onSelectionBox: (box) => {
+      selectionBox.current = box
+      placeSelection.current?.(box)
+    },
   })
   const unsupported = snapshot.status === 'unsupported'
   const ready = snapshot.status === 'ready'
@@ -80,93 +95,62 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedId, tryOn])
 
-  const inkWidget = selected && (
-    <InkWidget
-      color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
-      picked={selected.inkColor !== null}
-      onColor={(next) => {
-        setInks((picked) => ({ ...picked, [selected.id]: next }))
-        tryOn?.setInkColor(selected.id, next.hex)
-      }}
-      onReset={() => tryOn?.setInkColor(selected.id, null)}
-      side={wide ? 'bottom' : 'top'}
-      align={wide ? 'end' : 'start'}
-      opacity={selected.opacity}
-      onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)}
-    />
-  )
-
-  const printButton = (
-    <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
-      print
-    </button>
-  )
-
-  const body = (
-    <ToolPopover label="body" side="top" align={wide ? 'start' : 'end'}>
-      <BodyPanel
-        bodyTypes={dollSet.bodyTypes}
-        bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
-        onBodyType={(id) => tryOn?.setBodyType(id)}
-        tone={tone}
-        onTone={(next) => {
-          setTone(next)
-          tryOn?.setSkinTone(next.hex)
-        }}
-        skinTexture={snapshot.skinTexture}
-        onSkinTexture={(on) => tryOn?.setSkinTexture(on)}
-      />
-    </ToolPopover>
-  )
+  const deleteSelected = () => selected && tryOn?.removeDecal(selected.id)
 
   return (
     <>
       <main
         hidden={unsupported}
-        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[minmax(var(--spacing-spine),max-content)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
+        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
       >
-        {wide && (
-          <div className="grid grid-rows-[auto_minmax(0,1fr)] border-r-line border-black">
-            <div className="grid justify-items-start gap-gap border-b-line border-black p-edge">
-              {printButton}
-              <AccentSelect accent={accent} onAccent={setAccent} />
-            </div>
-            <div className="grain" />
+        {wide && <div className="grain border-r-line border-black" />}
+        {/* The canvas is full-bleed until wide, then framed by the Strips' thickness. */}
+        <div className="relative min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
+          <div className="relative size-full overflow-hidden border-black bg-black wide:border-line">
+            <DecalMenu boxRef={selectionBox} onDelete={deleteSelected}>
+              <canvas ref={ref} className="block size-full" />
+            </DecalMenu>
+            <SelectionBox
+              placeRef={placeSelection}
+              selected={selected !== undefined}
+              grip={{
+                start: (centre, at) => selected && tryOn?.gripStart(selected.id, centre, at),
+                move: (at) => tryOn?.gripMove(at),
+                end: () => tryOn?.gripEnd(),
+              }}
+            />
+            {/* A Body type swap shows it too, over the body still on screen, and a Skybox until its last face has loaded. */}
+            {(snapshot.status === 'loading' || snapshot.nextBodyType || snapshot.nextSkybox) && (
+              <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
+                {/* On black, as the Background behind it may be as light as the Accent. */}
+                <span className="bg-black p-inset">
+                  LOADING
+                  <Cursor className="ml-[0.2ch] translate-y-[0.2em]" />
+                </span>
+              </p>
+            )}
+            {snapshot.status === 'error' && (
+              <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
+                ERROR
+              </p>
+            )}
           </div>
-        )}
-        {/* Full-bleed until wide, then a framed window. */}
-        <div className="relative min-h-0 overflow-hidden border-black bg-black wide:m-edge wide:border-line">
-          <canvas ref={ref} className="block size-full" />
-          <SelectionBox
-            placeRef={placeSelection}
-            decal={selected}
-            onFlip={(axis) => selected && tryOn?.flipDecal(selected.id, axis)}
-            gestureLock={snapshot.gestureLock}
-            onGestureLock={(on) => tryOn?.setGestureLock(on)}
-            onDelete={() => selected && tryOn?.removeDecal(selected.id)}
-            grip={{
-              start: (centre, at) => selected && tryOn?.gripStart(selected.id, centre, at),
-              move: (at) => tryOn?.gripMove(at),
-              end: () => tryOn?.gripEnd(),
-            }}
-          />
-          {/* A Body type swap shows it too, over the body still on screen, and a Skybox until its last face has loaded. */}
-          {(snapshot.status === 'loading' || snapshot.nextBodyType || snapshot.nextSkybox) && (
-            <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
-              {/* On black, as the Background behind it may be as light as the Accent. */}
-              <span className="bg-black p-inset">
-                LOADING
-                <Cursor className="ml-[0.2ch] translate-y-[0.2em]" />
-              </span>
-            </p>
-          )}
-          {snapshot.status === 'error' && (
-            <p role="alert" className="pointer-events-none absolute inset-0 grid place-items-center text-accent">
-              ERROR
-            </p>
-          )}
-          <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] left-edge flex gap-gap">
-            <ToolPopover label={<ColorSample color={background} />} name="background" side="bottom" align="start">
+          <div role="toolbar" aria-label="page" className={`sl-strip absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
+            <AccentSelect accent={accent} onAccent={setAccent} />
+            <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
+              <span className="sl-label">print</span>
+            </button>
+          </div>
+          <div role="toolbar" aria-label="scene" className={`sl-strip absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
+            <ToolPopover
+              label={
+                <>
+                  <span className="sl-label">background</span>
+                  <span className="sl-sample" style={{ background: background.hex }} />
+                </>
+              }
+              side="bottom"
+            >
               <BackgroundPanel
                 skyboxes={skyboxes}
                 skybox={snapshot.nextSkybox ?? snapshot.skybox}
@@ -178,17 +162,49 @@ export function App() {
                 }}
               />
             </ToolPopover>
-            {/* When wide, print and the Accent are in the spine. */}
-            {!wide && (
-              <ToolPopover label="more" side="bottom" align="start">
-                <div className="grid justify-items-stretch gap-edge">
-                  {printButton}
-                  <AccentPicker accent={accent} onAccent={setAccent} />
-                </div>
-              </ToolPopover>
-            )}
           </div>
-          <div className="absolute top-[calc(var(--edge)+env(safe-area-inset-top))] right-edge flex gap-gap">
+          <div role="toolbar" aria-label="doll" className={`sl-strip absolute bottom-0 left-0 ${REACH.up}`}>
+            <ToolPopover
+              label={
+                <>
+                  <span className="sl-sample" style={{ background: tone.css }} />
+                  <span className="sl-label">skin</span>
+                </>
+              }
+              name="skin tone"
+              side="top"
+              align="start"
+            >
+              <SkinPanel
+                tone={tone}
+                onTone={(next) => {
+                  setTone(next)
+                  tryOn?.setSkinTone(next.hex)
+                }}
+                skinTexture={snapshot.skinTexture}
+                onSkinTexture={(on) => tryOn?.setSkinTexture(on)}
+              />
+            </ToolPopover>
+            <ToolPopover
+              label={
+                <>
+                  {/* The hieroglyph is an em tall over the baseline, and the trim cuts to the system font's capitals, 0.705em. */}
+                  <span
+                    aria-hidden
+                    className="sl-label relative top-[0.148em] [font:400_20px/1_var(--font-glyph)] max-wide:text-[30px] pointer-coarse:text-[30px]"
+                  >
+                    {'\u{13020}'}
+                  </span>
+                  {wide && <span className="sl-label">body</span>}
+                </>
+              }
+              name="body"
+              glyph={!wide}
+              side="top"
+              align="start"
+            >
+              <BodyPanel bodyTypes={dollSet.bodyTypes} bodyType={snapshot.nextBodyType ?? snapshot.bodyType} onBodyType={(id) => tryOn?.setBodyType(id)} />
+            </ToolPopover>
             <PartPopover
               paperDoll={paperDoll}
               bodyPart={snapshot.bodyPart}
@@ -196,21 +212,47 @@ export function App() {
               disabled={!ready}
             />
           </div>
-          {/* Body sits on the side away from the Ink widget, which heads the Design column when wide. */}
-          <div className="absolute bottom-edge left-edge">{wide ? body : inkWidget}</div>
-          {!wide && <div className="absolute right-edge bottom-edge">{body}</div>}
+          {selected && (
+            <>
+              {/* Up from the ink Strip, whose top line is this one's bottom line, and over it, as its hit area reaches up. */}
+              <div
+                role="toolbar"
+                aria-label="selected design"
+                aria-orientation="vertical"
+                className={`sl-strip absolute right-0 bottom-[calc(var(--band)+var(--line))] z-1 ${REACH.left}`}
+              >
+                <DecalTools
+                  flip={selected.flip}
+                  onFlip={(axis) => tryOn?.flipDecal(selected.id, axis)}
+                  gestureLock={snapshot.gestureLock}
+                  onGestureLock={(on) => tryOn?.setGestureLock(on)}
+                />
+                <OpacityPopover opacity={selected.opacity} onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)} />
+              </div>
+              <div role="toolbar" aria-label="ink" className={`sl-strip absolute right-0 bottom-0 ${REACH.up}`}>
+                <InkPopover
+                  color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
+                  picked={selected.inkColor !== null}
+                  onColor={(next) => {
+                    setInks((picked) => ({ ...picked, [selected.id]: next }))
+                    tryOn?.setInkColor(selected.id, next.hex)
+                  }}
+                  onReset={() => tryOn?.setInkColor(selected.id, null)}
+                />
+              </div>
+            </>
+          )}
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col *:last:min-h-0 *:last:flex-1">
-          {wide && inkWidget && <div className="border-b-line border-l-line border-black bg-accent p-edge">{inkWidget}</div>}
-          <DesignStrip
-            designs={shown}
-            disabled={!ready}
-            full={snapshot.full}
-            onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
-            onUpload={designs.upload}
-            onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
-          />
-        </div>
+        <DesignStrip
+          designs={shown}
+          disabled={!ready}
+          full={snapshot.full}
+          onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
+          onUpload={designs.upload}
+          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
+          selected={selected !== undefined}
+          onDelete={deleteSelected}
+        />
         {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>
       {unsupported && (

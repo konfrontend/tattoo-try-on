@@ -7,11 +7,6 @@ import { Pad } from './Pad'
 
 const HUES = `linear-gradient(to right, ${Array.from({ length: 13 }, (_, i) => color(i * 30, 1, 1).hex).join(', ')})`
 
-/** A sample of a picked colour, for the button that opens its picker. */
-export function ColorSample({ color: sampled }: { color: Color }) {
-  return <span className="block size-4 border-line border-current" style={{ background: sampled.hex }} />
-}
-
 /** Sleeve's Color picker: a pad of one hue, strength across and lightness up, over a hue line. */
 export function ColorPicker({ color: picked, onColor }: { color: Color; onColor: (color: Color) => void }) {
   const { hue, strength, lightness } = picked

@@ -17,7 +17,7 @@ function PaperDoll({ drawing, chosen, onPick }: { drawing: PaperDollDrawing; cho
   }
 
   return (
-    <svg viewBox={`0 0 ${drawing.width} ${drawing.height}`} preserveAspectRatio="xMidYMid meet" className="size-full min-h-0 min-w-0 overflow-visible">
+    <svg viewBox={`0 0 ${drawing.width} ${drawing.height}`} preserveAspectRatio="xMidYMid meet" className="block h-auto w-48 overflow-visible">
       {drawing.pieces.map(({ bodyPartId, outline, lines }) => (
         <g
           key={bodyPartId}
@@ -44,7 +44,7 @@ function PaperDoll({ drawing, chosen, onPick }: { drawing: PaperDollDrawing; cho
   )
 }
 
-/** The paper doll fills the panel; front and back switch the drawing. */
+/** Front and back over the paper doll, whose drawing they switch, and the chosen Body part's name under it. */
 export function PartPanel({
   paperDoll,
   bodyPart,
@@ -57,19 +57,17 @@ export function PartPanel({
   onSide: (side: Side) => void
 }) {
   return (
-    <div className="grid size-full grid-cols-[minmax(0,1fr)_auto] gap-gap">
+    <div className="grid justify-items-start gap-gap">
+      <RadioGroup
+        label="body side"
+        className="sl-radio"
+        options={SIDES}
+        value={bodyPart.side}
+        onValueChange={onSide}
+        option={(side) => ({ className: 'sl-radio-option', children: side })}
+      />
       <PaperDoll drawing={paperDoll[bodyPart.side]} chosen={bodyPart.id} onPick={onBodyPart} />
-      <div className="flex flex-col items-end justify-between gap-gap">
-        <RadioGroup
-          label="body side"
-          className="sl-radio"
-          options={SIDES}
-          value={bodyPart.side}
-          onValueChange={onSide}
-          option={(side) => ({ className: 'sl-radio-option', children: side })}
-        />
-        <p className="text-right">{name(bodyPart.id)}</p>
-      </div>
+      <p>{name(bodyPart.id)}</p>
     </div>
   )
 }

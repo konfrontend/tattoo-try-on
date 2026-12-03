@@ -30,6 +30,7 @@ function useConfirm() {
 
 /**
  * The upload tile, then the tiles in `designs`: a row along the bottom, two columns beside the canvas when wide.
+ * Delete, for the Selected Decal, is at the foot.
  * Black ink lies on white paper and white ink on black, so both show.
  */
 export function DesignStrip({
@@ -39,6 +40,8 @@ export function DesignStrip({
   onDesign,
   onUpload,
   onRemove,
+  selected,
+  onDelete,
 }: {
   designs: DesignsSnapshot
   disabled: boolean
@@ -47,6 +50,9 @@ export function DesignStrip({
   /** Why the file was refused, or null. */
   onUpload: (file: File) => Promise<Refusal | null>
   onRemove: (id: string, confirm: () => Promise<boolean>) => void
+  /** There is a Selected Decal to delete. */
+  selected: boolean
+  onDelete: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -61,14 +67,13 @@ export function DesignStrip({
   const message = notice ?? (full ? 'limit reached: 10 placed' : uploadsFull ? '5 uploads: remove one first' : null)
 
   return (
-    <div className="relative isolate min-h-0 min-w-0 border-t-line border-black wide:border-t-0 wide:border-l-line">
+    <div className="relative isolate flex min-h-0 min-w-0 flex-col border-t-line border-black wide:border-t-0 wide:border-l-line">
       {/* Its own layer: `grain` sets image-rendering, which the tiles' images would inherit. */}
       <div className="grain absolute inset-0 -z-10" />
       {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. */}
-      <div className="flex size-full gap-gap overflow-auto p-edge [scrollbar-width:none] wide:grid wide:grid-cols-2 wide:content-start">
-        <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile sl-glyph" onClick={() => input.current?.click()}>
-          {/* U+FE0E keeps iOS from drawing the glyph as emoji. */}
-          {'\u27E1\uFE0E'}
+      <div className="flex min-h-0 flex-1 gap-gap overflow-auto p-edge [scrollbar-width:none] wide:grid wide:grid-cols-2 wide:content-start">
+        <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile" onClick={() => input.current?.click()}>
+          <span className="sl-label">upload</span>
         </button>
         <input
           ref={input}
@@ -101,11 +106,18 @@ export function DesignStrip({
                 className="sl-button sl-glyph sl-button-small absolute top-0 right-0"
                 onClick={() => onRemove(id, confirm)}
               >
+                {/* U+FE0E keeps iOS from drawing the glyph as emoji. */}
                 {'\u2715\uFE0E'}
               </button>
             )}
           </div>
         ))}
+      </div>
+      {/* Hidden, it keeps its place, so the canvas keeps its size. */}
+      <div className="flex px-edge pb-edge wide:justify-end">
+        <button aria-label="delete the selected design" className="sl-button" style={{ visibility: selected ? undefined : 'hidden' }} onClick={onDelete}>
+          delete
+        </button>
       </div>
       {message && (
         <p role="status" className="pointer-events-none absolute top-edge left-edge border-line border-black bg-accent px-edge py-inset">

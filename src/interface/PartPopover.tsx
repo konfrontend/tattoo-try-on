@@ -18,7 +18,7 @@ export function PartPopover({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <ToolPopover label="part" side="bottom" disabled={disabled} open={open} onOpenChange={setOpen} className="size-71">
+    <ToolPopover label={<span className="sl-label">part</span>} side="top" align="start" disabled={disabled} open={open} onOpenChange={setOpen}>
       <PartPanel
         paperDoll={paperDoll}
         bodyPart={bodyPart}

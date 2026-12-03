@@ -32,7 +32,7 @@ export function BackgroundPanel({
           return {
             title: label,
             'aria-label': label,
-            className: 'sl-tile sl-tile-small',
+            className: 'sl-tile sl-tile-small sl-tile-full',
             children: preview ? <img src={preview} alt="" draggable={false} /> : <span className="size-full" style={{ background: color.hex }} />,
           }
         }}
