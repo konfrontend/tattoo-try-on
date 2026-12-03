@@ -68,6 +68,10 @@ _Avoid_: Transparency, fade, alpha
 Turning a Decal over along one of its own axes, left to right or top to bottom. Each Decal keeps its own Flips.
 _Avoid_: Mirror, reflect
 
+**Transform grip**:
+The handle at a corner of the Selected Decal that the customer drags to scale and rotate it in one move.
+_Avoid_: Scale handle, rotation grip, resize handle
+
 **Gesture lock**:
 A switch that decides what the customer's gestures move. On, every gesture moves the Selected Decal, wherever it starts; off, a gesture moves the Decal it starts on, or else the view of the Doll.
 _Avoid_: Camera lock, gesture mode
