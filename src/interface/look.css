@@ -1,6 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource/special-elite/400.css';
-/* Sleeve, version 42, as its artifact gives it: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. See docs/adr/0004. In a layer, so a utility can place or size a Sleeve element. */
+/* Sleeve, version 43, as its artifact gives it: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. See docs/adr/0004. In a layer, so a utility can place or size a Sleeve element. */
 @import './sleeve/tokens.css' layer(components);
 @import './sleeve/bundle.css' layer(components);
 
@@ -29,9 +28,11 @@
 
 /* The Try-on's own layout, which Sleeve does not hold. */
 @theme {
-  --spacing-spine: 112px;
+  --spacing-spine: 64px;
   /* Two tiles, the gap between them and an edge on each side. */
   --spacing-column: 224px;
+  /* The seven Skin tone swatches, twice an offset apart. */
+  --spacing-skin: calc(7 * var(--swatch) + 12 * var(--offset));
 
   --breakpoint-*: initial;
   /* From here the spine shows and the Design strip moves to a column beside the canvas. */
@@ -88,6 +89,13 @@
 :root:has(.sl-slider-thumb[data-dragging]),
 :root:has(.sl-slider-thumb[data-dragging]) * {
   cursor: grabbing;
+}
+
+/* Below `--breakpoint-wide` the Strips lie on the canvas, where a finger uses them. */
+@media (width < 900px) {
+  .sl-strip {
+    --band: var(--target);
+  }
 }
 
 /* A stopgap until Sleeve states a disabled Tile (ADR-0004): a Tile that cannot be used takes the look of Sleeve's other disabled controls and stays flat. Outside a layer, so it beats the hover lift. */
