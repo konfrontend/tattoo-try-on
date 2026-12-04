@@ -47,7 +47,7 @@ const SHARP = 1.25
 
 const resolved = (pixels: Node<'float'>) => smoothstep(SHARP / 2, SHARP, pixels)
 
-/** In metres, 0 or below; from Doll-space position, so the skin needs no texture coordinates. */
+/** In metres, 0 or below; from Body-space position, so the skin needs no texture coordinates. */
 const height = Fn(() => {
   const p = positionLocal
   const pores = smoothstep(0, PORE_RADIUS, mx_worley_noise_float(p.div(PORE_SPACING)))

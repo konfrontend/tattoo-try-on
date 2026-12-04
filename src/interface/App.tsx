@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
-import { dollSet, paperDoll } from '../doll-set'
+import { bodySet, paperDoll } from '../body-set'
 import { skyboxes } from '../skyboxes'
 import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
@@ -60,7 +60,7 @@ export function App() {
   /** The Try-on's last selection box. */
   const selectionBox = useRef<Box | null>(null)
   const { ref, snapshot, tryOn } = useTryOn({
-    dollSet,
+    bodySet,
     bodyType: START_BODY_TYPE,
     skinTone: START_SKIN_TONE.hex,
     bodyPart: START_BODY_PART,
@@ -163,7 +163,7 @@ export function App() {
               />
             </ToolPopover>
           </div>
-          <div role="toolbar" aria-label="doll" className={`sl-strip absolute bottom-0 left-0 ${REACH.up}`}>
+          <div role="toolbar" aria-label="body" className={`sl-strip absolute bottom-0 left-0 ${REACH.up}`}>
             <ToolPopover
               label={
                 <>
@@ -203,7 +203,7 @@ export function App() {
               side="top"
               align="start"
             >
-              <BodyPanel bodyTypes={dollSet.bodyTypes} bodyType={snapshot.nextBodyType ?? snapshot.bodyType} onBodyType={(id) => tryOn?.setBodyType(id)} />
+              <BodyPanel bodyTypes={bodySet.bodyTypes} bodyType={snapshot.nextBodyType ?? snapshot.bodyType} onBodyType={(id) => tryOn?.setBodyType(id)} />
             </ToolPopover>
             <PartPopover
               paperDoll={paperDoll}

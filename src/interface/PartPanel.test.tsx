@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, test } from 'vitest'
-import type { PaperDollDrawing } from '../doll-set'
+import type { PaperDollDrawing } from '../body-set'
 import type { Side } from '../try-on'
 import { PartPanel } from './PartPanel'
 import { checkedOptions } from './test-support'

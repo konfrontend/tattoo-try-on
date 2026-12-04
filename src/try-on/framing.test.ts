@@ -31,7 +31,7 @@ test('frames the back from behind', () => {
   expectClose(position, [0, 0.5, -0.6])
 })
 
-test('frames from the Doll left side, fitting a level segment to a wide canvas', () => {
+test('frames from the left side of the Body, fitting a level segment to a wide canvas', () => {
   const level = new Map([
     ['shoulder', new Vector3(0, 0, 0)],
     ['elbow', new Vector3(0, 0, -1)],

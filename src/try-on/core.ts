@@ -10,7 +10,7 @@ const TAP_TIME = 350
 /** Of the Decal's size when it was placed. */
 const MIN_SCALE = 0.25
 const MAX_SCALE = 5
-/** A Decal never fades out entirely, so it cannot vanish while still on the Doll. */
+/** A Decal never fades out entirely, so it cannot vanish while still on the Body. */
 export const MIN_OPACITY = 0.1
 /** Scale per wheel pixel, as an exponent. */
 const WHEEL_SCALE = 0.002

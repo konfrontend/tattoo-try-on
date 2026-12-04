@@ -1,5 +1,5 @@
 import { BUILDS } from '../try-on'
-import type { BodyPart, DollSet } from '../try-on'
+import type { BodyPart, BodySet } from '../try-on'
 import joints from './bodies/joints.json'
 import quads from './bodies/quads.bin?url'
 import { mirrorId } from './mirror'
@@ -15,7 +15,7 @@ const MIDDLE: BodyPart[] = [
   { id: 'torso', joints: ['neck', 'pelvis'], azimuth: 0, elevation: 0, margin: 0.2 },
 ]
 
-/** MakeHuman names the Doll's right-side joints `r-…`; negative azimuths look from the Doll's right. */
+/** MakeHuman names the Body's right-side joints `r-…`; negative azimuths look from the Body's right. */
 const RIGHT: BodyPart[] = [
   { id: 'right-upper-arm', joints: ['r-shoulder', 'r-elbow'], azimuth: -60, elevation: 0, margin: 0.25 },
   { id: 'right-forearm', joints: ['r-elbow', 'r-hand'], azimuth: -60, elevation: 0, margin: 0.25 },
@@ -35,7 +35,7 @@ function mirrorToLeft(bodyPart: BodyPart): BodyPart {
 }
 
 /** Built by `pnpm bodies`. */
-export const dollSet: DollSet = {
+export const bodySet: BodySet = {
   quads,
   joints,
   bodyTypes: (['female', 'male'] as const).flatMap((sex) =>

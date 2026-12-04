@@ -4,7 +4,7 @@ import { applySubdivision, subdivide } from './subdivision'
 import type { Subdivision } from './subdivision'
 import { vertexAdjacency } from './wrap'
 import type { Adjacency } from './wrap'
-import type { DollSet } from '.'
+import type { BodySet } from '.'
 
 /** Each joint helper is a cube. */
 const JOINT_VERTICES = 8
@@ -21,9 +21,9 @@ export interface Topology {
   adjacency: Adjacency
 }
 
-/** Shared by every Body type of a Doll set. */
-export async function loadTopology(dollSet: DollSet): Promise<Topology> {
-  const quads = new Uint16Array(await fetchBuffer(dollSet.quads))
+/** Shared by every Body type of a Body set. */
+export async function loadTopology(bodySet: BodySet): Promise<Topology> {
+  const quads = new Uint16Array(await fetchBuffer(bodySet.quads))
   let coarseCount = 0
   for (const v of quads) coarseCount = Math.max(coarseCount, v + 1)
   const subdivision = subdivide(quads, coarseCount)
@@ -32,7 +32,7 @@ export async function loadTopology(dollSet: DollSet): Promise<Topology> {
 
 /**
  * A mesh file is float32 [origin xyz, step xyz] in metres, then uint16 xyz per vertex, decoded as origin + q × step.
- * The body's vertices come first, then those of each joint helper in the Doll set's joint order.
+ * The body's vertices come first, then those of each joint helper in the Body set's joint order.
  */
 async function decodeMesh(url: string, jointCount: number) {
   const buffer = await fetchBuffer(url)
@@ -51,16 +51,16 @@ export interface Body {
   geometry: THREE.BufferGeometry
   /** Joint helper centres by name. */
   joints: Map<string, THREE.Vector3>
-  /** The Doll set's, shared by every Body type. */
+  /** The Body set's, shared by every Body type. */
   adjacency: Adjacency
 }
 
 /** The subdivided body of one Body type. */
-export async function loadBody(dollSet: DollSet, meshUrl: string, { subdivision, adjacency }: Topology): Promise<Body> {
-  const { positions, bodyCount } = await decodeMesh(meshUrl, dollSet.joints.length)
-  if (bodyCount !== subdivision.coarseCount) throw new Error(`${meshUrl} does not fit the Doll set's quads`)
+export async function loadBody(bodySet: BodySet, meshUrl: string, { subdivision, adjacency }: Topology): Promise<Body> {
+  const { positions, bodyCount } = await decodeMesh(meshUrl, bodySet.joints.length)
+  if (bodyCount !== subdivision.coarseCount) throw new Error(`${meshUrl} does not fit the Body set's quads`)
   const joints = new Map(
-    dollSet.joints.map((name, j) => {
+    bodySet.joints.map((name, j) => {
       const centre = new THREE.Vector3()
       const first = bodyCount + j * JOINT_VERTICES
       for (let v = first; v < first + JOINT_VERTICES; v++) centre.add(new THREE.Vector3().fromArray(positions, v * 3))

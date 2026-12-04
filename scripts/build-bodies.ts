@@ -1,5 +1,5 @@
 // Builds each Body type from the MakeHuman base mesh plus fixed-weight macro targets (all CC0, from MPFB2).
-// Writes to src/doll-set/bodies/:
+// Writes to src/body-set/bodies/:
 //   quads.bin    the body's quads as uint16 vertex indices, shared by every Body type
 //   joints.json  joint names; joint i is the 8 vertices after the body's own, from bodyVertices + 8i
 //   <id>.bin     float32 [origin xyz, step xyz] in metres, then uint16 xyz per vertex: origin + q * step
@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib'
 // Pinned so a Body type cannot change under the Try-on.
 const MPFB2 = 'https://raw.githubusercontent.com/makehumancommunity/mpfb2/9de0707fdc88438d7c53a1a2ac7937d9221e2431/src/mpfb/data'
 const CACHE = 'node_modules/.cache/bodies'
-const OUT = 'src/doll-set/bodies'
+const OUT = 'src/body-set/bodies'
 
 /** The OBJ and targets are in decimetres; the Try-on is in metres. */
 const SCALE = 0.1

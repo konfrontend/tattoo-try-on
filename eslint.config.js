@@ -18,7 +18,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    // The Try-on stays free of React, the Interface, Available Designs and the Doll set, so it can move to another site.
+    // The Try-on stays free of React, the Interface, Available Designs and the Body set, so it can move to another site.
     files: ['src/try-on/**'],
     rules: {
       'no-restricted-imports': [
@@ -27,8 +27,8 @@ export default defineConfig([
           patterns: [
             { group: ['react', 'react/*', 'react-dom', 'react-dom/*'], message: 'The Try-on module is framework-free.' },
             {
-              group: ['**/interface', '**/interface/**', '**/designs', '**/designs/**', '**/doll-set', '**/doll-set/**'],
-              message: 'The Try-on module may not import the Interface, the Designs module or the Doll set module.',
+              group: ['**/interface', '**/interface/**', '**/designs', '**/designs/**', '**/body-set', '**/body-set/**'],
+              message: 'The Try-on module may not import the Interface, the Designs module or the Body set module.',
             },
           ],
         },

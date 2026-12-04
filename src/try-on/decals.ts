@@ -28,7 +28,7 @@ const PAD = 4
 /** Alpha, of 255, above which a pixel counts as ink. */
 const INK = 26
 
-/** A point on the skin as a body triangle and barycentric weights, the same skin on every Body type of a Doll set. */
+/** A point on the skin as a body triangle and barycentric weights, the same skin on every Body type of a Body set. */
 export interface Anchor {
   triangle: number
   weights: THREE.Vector3
@@ -215,7 +215,7 @@ export function createDecals(scene: THREE.Scene) {
   }
 
   return {
-    /** Lays every Decal out again on the body, which shares the Doll set's triangles. */
+    /** Lays every Decal out again on the body, which shares the Body set's triangles. */
     show(next: Body) {
       body = next
       for (const decal of decals.values()) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { PaperDollDrawing } from '../doll-set'
+import type { PaperDollDrawing } from '../body-set'
 import type { Side, TryOnSnapshot } from '../try-on'
 import { PartPanel } from './PartPanel'
 import { ToolPopover } from './ToolPopover'

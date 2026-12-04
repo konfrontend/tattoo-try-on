@@ -15,12 +15,12 @@ export interface BodyType {
   mesh: string
 }
 
-/** Doll space: metres, y up, the Doll facing +z, its left towards +x. */
+/** Body space: metres, y up, the Body facing +z, its left towards +x. */
 export interface BodyPart {
   id: string
   /** Joint helper names; the framed segment runs from the first joint's centre to the second's. */
   joints: [string, string]
-  /** Degrees about the vertical, from the Doll's front towards its left; the back adds 180. */
+  /** Degrees about the vertical, from the Body's front towards its left; the back adds 180. */
   azimuth: number
   /** Degrees above the horizontal. */
   elevation: number
@@ -32,7 +32,7 @@ export interface BodyPart {
 
 export type Side = 'front' | 'back'
 
-export interface DollSet {
+export interface BodySet {
   /** The quad index every Body type of the set shares. */
   quads: string
   /** Joint helper names, in the order the mesh files store them. */
@@ -57,7 +57,7 @@ export type { Point, Transform } from './core'
 export { MIN_OPACITY } from './core'
 
 export interface TryOnOptions {
-  dollSet: DollSet
+  bodySet: BodySet
   /** The first Body type, by id. */
   bodyType: string
   /** An sRGB hex. */
@@ -107,7 +107,7 @@ export interface TryOnSnapshot {
   skinTone: string
   /** Pores, fine lines and slight variation in shine and lightness on the skin, at a fixed strength; Decals stay smooth. */
   skinTexture: boolean
-  /** The Body part the camera frames, from the Doll set. */
+  /** The Body part the camera frames, from the Body set. */
   bodyPart: { id: string; side: Side }
   /** The solid colour of the Background, an sRGB hex; kept while a Skybox shows instead. */
   background: string
@@ -182,7 +182,7 @@ async function canRender(canvas: HTMLCanvasElement) {
   return gl !== null
 }
 
-export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skinTone, bodyPart, onSelectionBox, background, skyboxes }: TryOnOptions): TryOn {
+export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skinTone, bodyPart, onSelectionBox, background, skyboxes }: TryOnOptions): TryOn {
   const core = createCore<Anchor>({ bodyType, skinTone, bodyPart, background })
   let disposed = false
   let view: View | undefined
@@ -201,12 +201,12 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     const [{ loadBody, loadTopology }, { createView }] = await Promise.all([import('./body'), import('./view')])
     // React StrictMode disposes the first Try-on at once; it should not build a renderer.
     if (disposed) return
-    const topology = loadTopology(dollSet)
+    const topology = loadTopology(bodySet)
     loadBodyType = (id) => {
       let body = bodies.get(id)
       if (!body) {
-        const { mesh } = dollSet.bodyTypes.find((bodyType) => bodyType.id === id)!
-        body = topology.then((loaded) => loadBody(dollSet, mesh, loaded))
+        const { mesh } = bodySet.bodyTypes.find((bodyType) => bodyType.id === id)!
+        body = topology.then((loaded) => loadBody(bodySet, mesh, loaded))
         // Awaited where it is shown; this keeps a failure from going unhandled when the Try-on is disposed first.
         body.catch(() => {})
         bodies.set(id, body)
@@ -222,7 +222,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
     // The first body shows as the Try-on was created; commands sent while it loaded follow from the queue.
     view.setSkinTone(skinTone)
     showBody(loaded)
-    // The view takes every command but those that load or need the Doll set.
+    // The view takes every command but those that load or need the Body set.
     core.ready({ ...view, setBodyType: swapBody, setBodyPart: () => frame({ cut: false }), setSkybox: swapSkybox })
   }
 
@@ -234,7 +234,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { dollSet, bodyType, skin
 
   function frame({ cut }: { cut: boolean }) {
     const { id, side } = core.getSnapshot().bodyPart
-    view!.frame(dollSet.bodyParts.find((bodyPart) => bodyPart.id === id)!, side, shown!.joints, { cut })
+    view!.frame(bodySet.bodyParts.find((bodyPart) => bodyPart.id === id)!, side, shown!.joints, { cut })
   }
 
   /** The body on screen stays until the next one has loaded, and stays if it fails, so the canvas is never blank. */

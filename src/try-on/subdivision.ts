@@ -1,6 +1,6 @@
 /**
  * One Catmull-Clark step over a quad mesh, as a sparse matrix from coarse to fine vertices. It depends only on
- * topology, so every Body type of a Doll set, and any later pose of one, reuses it.
+ * topology, so every Body type of a Body set, and any later pose of one, reuses it.
  * Fine vertices: the moved coarse vertices, then one per edge, then one per face.
  */
 export interface Subdivision {
