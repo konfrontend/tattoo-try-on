@@ -7,6 +7,7 @@ import { createDecals, skinMaterial } from './decals'
 import { createSkinSurface } from './skin-surface'
 import { print } from './print'
 import { applySkinTexture } from './skin-texture'
+import { createAdaptiveResolution } from './adaptive-resolution'
 import type { LoadedSkybox } from './skybox'
 import type { Anchor, Box } from './decals'
 import { frameBodyPart } from './framing'
@@ -67,7 +68,7 @@ export interface ViewOptions {
 export async function createView(canvas: HTMLCanvasElement, { background: backgroundHex, onSelectionBox, input }: ViewOptions) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  const resolution = createAdaptiveResolution(renderer, () => draw())
 
   const scene = new THREE.Scene()
   const background = new THREE.Color(backgroundHex)
@@ -226,7 +227,9 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
   function draw() {
     camera.updateMatrixWorld()
     skyRotation.value.setFromMatrix4(camera.matrixWorld)
+    renderer.setPixelRatio(resolution.pixelRatio())
     renderer.render(scene, camera)
+    resolution.drawn()
     onSelectionBox?.(decals.selectionBox(surface.toCanvas))
   }
 
@@ -358,6 +361,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     print: () => print(renderer, scene, camera),
     dispose() {
       move?.stop()
+      resolution.dispose()
       for (const [type, listener] of Object.entries(listeners)) canvas.removeEventListener(type, listener as EventListener)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onKey)

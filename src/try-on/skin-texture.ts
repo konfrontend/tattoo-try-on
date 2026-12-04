@@ -8,14 +8,15 @@ import {
   length,
   materialColor,
   materialRoughness,
+  mx_cell_noise_vec3,
   mx_fractal_noise_float,
   mx_noise_float,
-  mx_worley_noise_float,
   normalView,
   positionLocal,
   positionView,
   smoothstep,
   vec3,
+  vertexStage,
 } from 'three/tsl'
 
 /** In metres. */
@@ -32,11 +33,11 @@ const LINE_WIDTH = 0.12
 const LINE_DEPTH = 0.00002
 /** In metres. */
 const SHINE_SPAN = 0.015
-/** Roughness either way of the skin's, as the noise's amplitude: three octaves reach about 1.75 times it. */
+/** Roughness either way of the skin's, as the noise's amplitude: two octaves reach about 1.5 times it. */
 const SHINE_RANGE = 0.04
 /** In metres. */
 const LIGHTNESS_SPAN = 0.03
-/** Multiplies the Skin tone by 1 ± this, as the noise's amplitude: three octaves reach about 1.75 times it. */
+/** Multiplies the Skin tone by 1 ± this, as the noise's amplitude: two octaves reach about 1.5 times it. */
 const LIGHTNESS_RANGE = 0.03
 
 /** Metres per pixel on the skin here. */
@@ -47,10 +48,19 @@ const SHARP = 1.25
 
 const resolved = (pixels: Node<'float'>) => smoothstep(SHARP / 2, SHARP, pixels)
 
+/** Octaves of the shine and lightness noises. */
+const OCTAVES = 2
+
+/** Distance, in cells, to the one pore in this cell; its centre stays a radius inside the cell, so no neighbour's pore can be nearer. */
+const cellPore = (q: Node<'vec3'>) => {
+  const jitter = mx_cell_noise_vec3(q).sub(0.5).mul(1 - 2 * PORE_RADIUS)
+  return length(q.fract().sub(0.5).sub(jitter))
+}
+
 /** In metres, 0 or below; from Body-space position, so the skin needs no texture coordinates. */
 const height = Fn(() => {
   const p = positionLocal
-  const pores = smoothstep(0, PORE_RADIUS, mx_worley_noise_float(p.div(PORE_SPACING)))
+  const pores = smoothstep(0, PORE_RADIUS, cellPore(p.div(PORE_SPACING)))
     .sub(1)
     .mul(PORE_DEPTH)
     .mul(resolved(float(2 * PORE_RADIUS * PORE_SPACING).div(footprint)))
@@ -81,10 +91,11 @@ const relief = Fn(() => {
   return det.abs().mul(normalView).sub(gradient).normalize()
 })()
 
-const roughness = materialRoughness.add(mx_fractal_noise_float(positionLocal.div(SHINE_SPAN), 3).mul(SHINE_RANGE)).clamp(0.05, 1)
+// Shine and lightness span centimetres, so the vertices sample them often enough and each pixel only interpolates.
+const roughness = materialRoughness.add(vertexStage(mx_fractal_noise_float(positionLocal.div(SHINE_SPAN), OCTAVES)).mul(SHINE_RANGE)).clamp(0.05, 1)
 
 // The offset keeps the lightness noise from lining up with the shine noise.
-const tinted = materialColor.mul(float(1).add(mx_fractal_noise_float(positionLocal.div(LIGHTNESS_SPAN).add(41.7), 3).mul(LIGHTNESS_RANGE)))
+const tinted = materialColor.mul(float(1).add(vertexStage(mx_fractal_noise_float(positionLocal.div(LIGHTNESS_SPAN).add(41.7), OCTAVES)).mul(LIGHTNESS_RANGE)))
 
 /** For the skin only: Decals stay smooth. The material's colour stays the Skin tone, which the texture multiplies. */
 export function applySkinTexture(material: MeshStandardNodeMaterial, on: boolean) {
