@@ -91,11 +91,18 @@
   cursor: grabbing;
 }
 
-/* Below `--breakpoint-wide` the Strips lie on the canvas, where a finger uses them. */
+/* Below `--breakpoint-wide` the Strips lie on the canvas, where a finger uses them: drawn a swatch and an inset each side thick, their `--reach` grows each Button's hit area to a target. */
 @media (width < 900px) {
   .sl-strip {
-    --band: var(--target);
+    --band: calc(var(--swatch) + 2 * var(--inset));
   }
+}
+
+/* A colour sample keeps its desktop size in a thicker Strip, centred in the square it had grown to fill. */
+.sl-strip .sl-sample {
+  width: calc(var(--swatch) - 2 * var(--inset));
+  height: calc(var(--swatch) - 2 * var(--inset));
+  margin: calc((var(--band) - var(--swatch)) / 2 + var(--inset));
 }
 
 /* A stopgap until Sleeve states a disabled Tile (ADR-0004): a Tile that cannot be used takes the look of Sleeve's other disabled controls and stays flat. Outside a layer, so it beats the hover lift. */

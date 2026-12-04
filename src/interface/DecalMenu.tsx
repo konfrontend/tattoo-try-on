@@ -30,7 +30,8 @@ export function DecalMenu({ boxRef, onDelete, children }: { boxRef: RefObject<Bo
       }}
     >
       <ContextMenu.Trigger
-        className="size-full"
+        // A long press would otherwise also select the menu's label or show the system callout.
+        className="size-full select-none [-webkit-touch-callout:none]"
         // The Try-on stops the presses it takes at the canvas, so they are seen on their way down.
         onPointerDownCapture={(event) => {
           press.current = event.pointerType === 'touch' ? { target: event.target, pointerId: event.pointerId } : null
@@ -47,7 +48,7 @@ export function DecalMenu({ boxRef, onDelete, children }: { boxRef: RefObject<Bo
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner>
-          <ContextMenu.Popup aria-label="selected design" className="outline-none">
+          <ContextMenu.Popup aria-label="selected design" className="outline-none select-none [-webkit-touch-callout:none]">
             <ContextMenu.Item className="sl-button" render={<button />} nativeButton onClick={onDelete}>
               delete
             </ContextMenu.Item>

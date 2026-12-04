@@ -20,6 +20,7 @@ import { SkinPanel } from './SkinPanel'
 import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
 import { SelectionBox } from './SelectionBox'
+import { readStart } from './start'
 import { useTryOn } from './useTryOn'
 import { useWide } from './useWide'
 import './look.css'
@@ -32,7 +33,12 @@ const START_BACKGROUND = color(0, 0, 0)
 /** What the Ink colour picker shows on a Decal with its Design's own colours: its Ink's own black or white. */
 const OWN_INK = { black: color(0, 0, 0), white: color(0, 0, 1) }
 
-const START_BODY_TYPE = 'female-regular'
+const START = readStart(
+  location.search,
+  bodySet,
+  skyboxes.map((skybox) => skybox.id),
+  { bodyType: 'female-regular', skybox: null, accent: 'teal-blue' },
+)
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
@@ -50,7 +56,7 @@ function Cursor({ className = '' }: { className?: string }) {
 }
 
 export function App() {
-  const [accent, setAccent] = useState<Accent>('teal-blue')
+  const [accent, setAccent] = useState<Accent>(START.accent)
   const [tone, setTone] = useState(START_SKIN_TONE)
   const [background, setBackground] = useState(START_BACKGROUND)
   const [print, setPrint] = useState<Promise<Blob> | null>(null)
@@ -61,11 +67,13 @@ export function App() {
   const selectionBox = useRef<Box | null>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     bodySet,
-    bodyType: START_BODY_TYPE,
+    bodyType: START.bodyType,
     skinTone: START_SKIN_TONE.hex,
+    skinTexture: true,
     bodyPart: START_BODY_PART,
     background: START_BACKGROUND.hex,
     skyboxes,
+    skybox: START.skybox,
     onSelectionBox: (box) => {
       selectionBox.current = box
       placeSelection.current?.(box)
@@ -186,20 +194,7 @@ export function App() {
               />
             </ToolPopover>
             <ToolPopover
-              label={
-                <>
-                  {/* The hieroglyph is an em tall over the baseline, and the trim cuts to the system font's capitals, 0.705em. */}
-                  <span
-                    aria-hidden
-                    className="sl-label relative top-[0.148em] [font:400_20px/1_var(--font-glyph)] max-wide:text-[30px] pointer-coarse:text-[30px]"
-                  >
-                    {'\u{13020}'}
-                  </span>
-                  {wide && <span className="sl-label">body</span>}
-                </>
-              }
-              name="body"
-              glyph={!wide}
+              label={<span className="sl-label">body</span>}
               side="top"
               align="start"
             >
@@ -251,7 +246,7 @@ export function App() {
           onUpload={designs.upload}
           onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
           selected={selected !== undefined}
-          onDelete={deleteSelected}
+          onDelete={wide ? deleteSelected : undefined}
         />
         {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>

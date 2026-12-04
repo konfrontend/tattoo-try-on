@@ -1,6 +1,6 @@
 import type { Decal, Design, Flip, Side, TryOnSnapshot } from '.'
 
-type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'bodyPart' | 'background'>
+type Start = Pick<TryOnSnapshot, 'bodyType' | 'skinTone' | 'skinTexture' | 'bodyPart' | 'background'>
 
 const MAX_DECALS = 10
 /** A press that moves further than this, in CSS pixels, is not a tap. */
@@ -126,8 +126,8 @@ export interface Renderer<Anchor = unknown> {
  * The renderer-free rules of the Try-on: the snapshot, the Decal list and its limit, the queue before `ready`,
  * and the gestures and taps that select and edit Decals, fed with hits the renderer has resolved.
  */
-export function createCore<Anchor = unknown>({ bodyType, skinTone, bodyPart, background }: Start) {
-  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture: false, bodyPart, background, skybox: null, nextSkybox: null, decals: [], full: false, selectedId: null, gestureLock: false }
+export function createCore<Anchor = unknown>({ bodyType, skinTone, skinTexture, bodyPart, background }: Start) {
+  let snapshot: TryOnSnapshot = { status: 'loading', bodyType, nextBodyType: null, skinTone, skinTexture, bodyPart, background, skybox: null, nextSkybox: null, decals: [], full: false, selectedId: null, gestureLock: false }
   const listeners = new Set<() => void>()
   let disposed = false
   let renderer: Renderer<Anchor> | undefined

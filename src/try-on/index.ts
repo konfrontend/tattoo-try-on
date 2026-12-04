@@ -62,6 +62,8 @@ export interface TryOnOptions {
   bodyType: string
   /** An sRGB hex. */
   skinTone: string
+  /** Whether the Skin texture starts on. */
+  skinTexture: boolean
   /** The first view. */
   bodyPart: TryOnSnapshot['bodyPart']
   /**
@@ -71,8 +73,10 @@ export interface TryOnOptions {
   onSelectionBox?: (box: Box | null) => void
   /** An sRGB hex. */
   background: string
-  /** The Skyboxes the customer can pick from; none is fetched until it is picked. */
+  /** The Skyboxes the customer can pick from; none is fetched until it is picked or is `skybox`. */
   skyboxes: Skybox[]
+  /** The Skybox to start loading at once, by id; the solid colour shows until it can. */
+  skybox?: string | null
 }
 
 export type TryOnStatus = 'loading' | 'ready' | 'unsupported' | 'error'
@@ -182,8 +186,9 @@ async function canRender(canvas: HTMLCanvasElement) {
   return gl !== null
 }
 
-export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skinTone, bodyPart, onSelectionBox, background, skyboxes }: TryOnOptions): TryOn {
-  const core = createCore<Anchor>({ bodyType, skinTone, bodyPart, background })
+export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skinTone, skinTexture, bodyPart, onSelectionBox, background, skyboxes, skybox }: TryOnOptions): TryOn {
+  const core = createCore<Anchor>({ bodyType, skinTone, skinTexture, bodyPart, background })
+  if (skybox) core.setSkybox(skybox)
   let disposed = false
   let view: View | undefined
   /** One load per Body type, kept so switching back is instant. */
@@ -221,6 +226,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skin
     if (disposed) return
     // The first body shows as the Try-on was created; commands sent while it loaded follow from the queue.
     view.setSkinTone(skinTone)
+    view.setSkinTexture(skinTexture)
     showBody(loaded)
     // The view takes every command but those that load or need the Body set.
     core.ready({ ...view, setBodyType: swapBody, setBodyPart: () => frame({ cut: false }), setSkybox: swapSkybox })

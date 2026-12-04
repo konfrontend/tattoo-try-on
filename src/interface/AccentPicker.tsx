@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { RadioGroup } from './RadioGroup'
 import { Popover } from './ToolPopover'
 
-const ACCENTS = [
+export const ACCENTS = [
   { id: 'teal-blue', label: 'teal blue', swatch: 'bg-teal-blue' },
   { id: 'yellow-iris', label: 'yellow iris', swatch: 'bg-yellow-iris' },
   { id: 'hot-pink', label: 'hot pink', swatch: 'bg-hot-pink' },

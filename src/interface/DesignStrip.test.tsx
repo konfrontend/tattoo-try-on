@@ -65,3 +65,9 @@ test('Delete is offered only with a Selected Decal, and deletes it', () => {
 
   expect(onDelete).toHaveBeenCalledOnce()
 })
+
+test('Delete is left out without onDelete, even with a Selected Decal', () => {
+  strip({ onDelete: undefined, selected: true })
+
+  expect(screen.queryByRole('button', { name: 'delete the selected design', hidden: true })).toBeNull()
+})

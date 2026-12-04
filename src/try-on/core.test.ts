@@ -3,7 +3,7 @@ import { createCore } from './core'
 import type { Core, DecalHit, Renderer, Transform } from './core'
 import type { Design } from '.'
 
-const start = { bodyType: 'female', skinTone: '#a27a56', bodyPart: { id: 'left-forearm', side: 'front' }, background: '#000000' } as const
+const start = { bodyType: 'female', skinTone: '#a27a56', skinTexture: false, bodyPart: { id: 'left-forearm', side: 'front' }, background: '#000000' } as const
 
 function design(id: string): Design {
   return { id, image: {} as ImageBitmap, ink: 'black' }

@@ -16,7 +16,7 @@ function Toggle({ name, glyph, on, onChange }: { name: string; glyph: string; on
   )
 }
 
-/** The Selected Decal's Flips and the Gesture lock, as toggles of a Strip. */
+/** The Gesture lock, then the Selected Decal's Flips, as toggles of a Strip. */
 export function DecalTools({
   flip,
   onFlip,
@@ -30,10 +30,10 @@ export function DecalTools({
 }) {
   return (
     <>
+      <Toggle name="gesture lock" glyph={GESTURE_LOCK} on={gestureLock} onChange={onGestureLock} />
       {(['x', 'y'] as const).map((axis) => (
         <Toggle key={axis} {...FLIPS[axis]} on={flip[axis]} onChange={() => onFlip(axis)} />
       ))}
-      <Toggle name="gesture lock" glyph={GESTURE_LOCK} on={gestureLock} onChange={onGestureLock} />
     </>
   )
 }

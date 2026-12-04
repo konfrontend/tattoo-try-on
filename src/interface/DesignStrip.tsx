@@ -30,7 +30,7 @@ function useConfirm() {
 
 /**
  * The upload tile, then the tiles in `designs`: a row along the bottom, two columns beside the canvas when wide.
- * Delete, for the Selected Decal, is at the foot.
+ * Delete, for the Selected Decal, is at the foot when `onDelete` is given.
  * Black ink lies on white paper and white ink on black, so both show.
  */
 export function DesignStrip({
@@ -52,7 +52,8 @@ export function DesignStrip({
   onRemove: (id: string, confirm: () => Promise<boolean>) => void
   /** There is a Selected Decal to delete. */
   selected: boolean
-  onDelete: () => void
+  /** Leave out where the Decal's own menu is the only way to delete it, to give its row to the canvas. */
+  onDelete?: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -70,8 +71,8 @@ export function DesignStrip({
     <div className="relative isolate flex min-h-0 min-w-0 flex-col border-t-line border-black wide:border-t-0 wide:border-l-line">
       {/* Its own layer: `grain` sets image-rendering, which the tiles' images would inherit. */}
       <div className="grain absolute inset-0 -z-10" />
-      {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. */}
-      <div className="flex min-h-0 flex-1 gap-gap overflow-auto p-edge [scrollbar-width:none] wide:grid wide:grid-cols-2 wide:content-start">
+      {/* Padded on every side, so a lifted tile's shadow is not cut by the scroll box. Smaller tiles in a row, to leave the canvas its height. */}
+      <div className="flex min-h-0 flex-1 gap-gap overflow-auto p-edge [scrollbar-width:none] max-wide:py-[calc(2*var(--inset))] max-wide:[--tile:72px] wide:grid wide:grid-cols-2 wide:content-start">
         <button aria-label="upload a design" disabled={uploadsFull} className="sl-tile" onClick={() => input.current?.click()}>
           <span className="sl-label">upload</span>
         </button>
@@ -113,12 +114,14 @@ export function DesignStrip({
           </div>
         ))}
       </div>
-      {/* Hidden, it keeps its place, so the canvas keeps its size. */}
-      <div className="flex px-edge pb-edge wide:justify-end">
-        <button aria-label="delete the selected design" className="sl-button" style={{ visibility: selected ? undefined : 'hidden' }} onClick={onDelete}>
-          delete
-        </button>
-      </div>
+      {onDelete && (
+        // Hidden, it keeps its place, so the canvas keeps its size.
+        <div className="flex px-edge pb-edge wide:justify-end">
+          <button aria-label="delete the selected design" className="sl-button" style={{ visibility: selected ? undefined : 'hidden' }} onClick={onDelete}>
+            delete
+          </button>
+        </div>
+      )}
       {message && (
         <p role="status" className="pointer-events-none absolute top-edge left-edge border-line border-black bg-accent px-edge py-inset">
           {message}
