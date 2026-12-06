@@ -2,7 +2,7 @@
 
 Context: the Doll prototype (`src/try-on/`) loads the MakeHuman base mesh as static geometry in its default A-pose, applies one Catmull-Clark step, and lays a Design on the skin with the Wrap (`src/try-on/wrap.ts`), a CPU discrete exponential map over vertex positions and normals. Some skin is hard to see or folded in the A-pose: the inner upper arm, the armpit and ribs, the inner thigh.
 
-Question (GEM-477): can the Doll be posed on the baseline iPhone SE (2nd generation, A13) while the Wrap keeps working, and does pose belong in v1, later, or never?
+Question: can the Doll be posed on the baseline iPhone SE (2nd generation, A13) while the Wrap keeps working, and does pose belong in v1, later, or never?
 
 Researched 2026-11-16. Sources are the `makehumancommunity/mpfb2` repo at commit `9de0707` (2026-11-12), the `makehumancommunity/makehuman` repo, and the three.js r187 source in `node_modules/three`. Rig and weight files were downloaded and measured with a throwaway Node script; the script is not in the repo, so the method is described next to each number. Nothing was run on a phone. Claims without a primary source or a measurement are marked **(unverified)**.
 

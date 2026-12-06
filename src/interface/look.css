@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-/* Sleeve, version 43, as its artifact gives it: https://claude.ai/artifact/VmV8dmmYGYMBv9ixSiy3xy. See docs/adr/0004. In a layer, so a utility can place or size a Sleeve element. */
+/* Sleeve, version 43, a design system kept outside this repo. See docs/adr/0004. In a layer, so a utility can place or size a Sleeve element. */
 @import './sleeve/tokens.css' layer(components);
 @import './sleeve/bundle.css' layer(components);
 
