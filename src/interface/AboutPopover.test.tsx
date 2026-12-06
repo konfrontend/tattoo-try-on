@@ -10,14 +10,14 @@ test('about lists who made the app, each credit linking out in a new tab', () =>
 
   expect(within(panel).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
     'Design and code by Konstantin Dolbilov',
-    'Tattoo designs provided by Nataliia Musikhina',
+    'Tattoo designs provided by Nataliia Musikhina (instagram)',
     '3D models generated using MakeHuman',
   ])
   const links = within(panel).getAllByRole('link')
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
     'https://github.com/konfrontend',
-    'https://www.instagram.com/hermit.tt/',
     'https://nataliiamusikhina.com',
+    'https://www.instagram.com/hermit.tt/',
     'https://static.makehumancommunity.org',
   ])
   for (const link of links) {
