@@ -13,7 +13,7 @@ Researched 2026-11-16. Sources are the `makehumancommunity/mpfb2` repo at commit
 **Later, not v1. When it comes, preset poses only. Free posing: never.**
 
 - It is feasible. The rig and skin weights are CC0 and are plain JSON next to the `base.obj` the prototype already downloads. A pose bakes to static geometry on the CPU in about 3 ms on a laptop. The Wrap does not need to change, and it does not even need to run again after a pose change.
-- It is not worth it in v1. Linear blend skinning without correctives is worst exactly where pose would be used: a raised arm, a bent elbow, a bent knee. At a 90° bend the skin at the joint keeps 71% of its width, at 135° it keeps 38%. A Design shown on that skin would look wrong in the one place the customer is looking.
+- It is not worth it in v1. Linear blend skinning without correctives is worst exactly where pose would be used: a raised arm, a bent elbow, a bent knee. At a 90° bend the skin at the joint keeps 71% of its width, at 135° it keeps 38%. A Design shown on that skin would look wrong in the one place the user is looking.
 - The v1 Body parts are framed views of an A-pose Doll, and the A-pose already shows each of them.
 
 ---

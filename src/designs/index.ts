@@ -97,7 +97,7 @@ async function fetchDesign(src: string) {
   return createImageBitmap(await response.blob())
 }
 
-/** The Catalogue and the customer's uploads, which stay in memory on the device. */
+/** The Catalogue and the user's uploads, which stay in memory on the device. */
 export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: DesignsOptions = {}) {
   const listeners = new Set<() => void>()
   /** Newest first. */

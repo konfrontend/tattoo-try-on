@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ToolPopover } from './ToolPopover'
 
-function Out({ href, children }: { href: string; children: ReactNode }) {
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="underline">
       {children}
@@ -9,20 +9,20 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-/** Who made the app, behind its button in the page Strip. */
+/** Opens from its button in the page Strip. */
 export function AboutPopover() {
   return (
     <ToolPopover label={<span className="sl-label">about</span>} side="bottom" align="start">
       <ul className="grid gap-gap">
         <li>
-          Design and code by <Out href="https://github.com/konfrontend">Konstantin Dolbilov</Out>
+          Design and code by <ExternalLink href="https://github.com/konfrontend">Konstantin Dolbilov</ExternalLink>
         </li>
         <li>
-          Tattoo designs provided by <Out href="https://nataliiamusikhina.com">Nataliia Musikhina</Out> (
-          <Out href="https://www.instagram.com/hermit.tt/">instagram</Out>)
+          Tattoo designs provided by <ExternalLink href="https://nataliiamusikhina.com">Nataliia Musikhina</ExternalLink> (
+          <ExternalLink href="https://www.instagram.com/hermit.tt/">instagram</ExternalLink>)
         </li>
         <li>
-          3D models generated using <Out href="https://static.makehumancommunity.org">MakeHuman</Out>
+          3D models generated using <ExternalLink href="https://static.makehumancommunity.org">MakeHuman</ExternalLink>
         </li>
       </ul>
     </ToolPopover>

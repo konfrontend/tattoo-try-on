@@ -6,7 +6,7 @@
 
 The public tracker is GitHub Issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
-The owner also plans work privately in Linear: project Hermit.tt (`P-GEM-3`, team `GEM`). When the owner names a Linear issue (e.g. `GEM-42`), read it with the `linear` MCP server, never `linear-loadster`, which points at a different workspace. Do not copy Linear ids or addresses into code, docs or other public files.
+The owner also plans work privately in Linear: project Hermit.tt (`P-GEM-3`, team `GEM`). When the owner names a Linear issue (e.g. `GEM-42`), read it with the `linear` MCP server, never `linear-loadster`, which points at a different workspace. Apart from this file, do not copy Linear ids or addresses into code, docs or other public files.
 
 ### Triage labels
 

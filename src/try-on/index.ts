@@ -73,7 +73,7 @@ export interface TryOnOptions {
   onSelectionBox?: (box: Box | null) => void
   /** An sRGB hex. */
   background: string
-  /** The Skyboxes the customer can pick from; none is fetched until it is picked or is `skybox`. */
+  /** The Skyboxes the user can pick from; none is fetched until it is picked or is `skybox`. */
   skyboxes: Skybox[]
   /** The Skybox to start loading at once, by id; the solid colour shows until it can. */
   skybox?: string | null

@@ -62,7 +62,7 @@ const BRADS: [number, number][] = [
   [62, 231],
 ]
 
-/** Facing the customer: the Body's right is on screen left. */
+/** Facing the user: the Body's right is on screen left. */
 const front = drawing(
   [
     { bodyPartId: 'torso', outline: TORSO },
