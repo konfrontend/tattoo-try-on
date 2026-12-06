@@ -12,7 +12,7 @@ export interface DesignTile {
   ink: Ink
 }
 
-/** The Catalogue's Designs in the order the strip shows them. Placeholders until the 12 drawn Designs land (GEM-497). */
+/** The Catalogue's Designs in the order the strip shows them. */
 const CATALOGUE: DesignTile[] = [
   { id: 'feet', src: feet, ink: 'black' },
   { id: 'abstract', src: abstract, ink: 'black' },

@@ -1,8 +1,8 @@
 {
-  "name": "demo-tt-try-on",
+  "name": "tattoo-try-on",
   "private": true,
   "type": "module",
-  "description": "Tattoo try-on: standalone demo (GEM-495).",
+  "description": "Tattoo try-on: preview tattoo designs on a 3D body in the browser.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
