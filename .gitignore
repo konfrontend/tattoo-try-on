@@ -4,3 +4,5 @@ dist
 .vercel
 .claude/worktrees
 .DS_Store
+.env*
+.claude/settings.local.json
