@@ -1,6 +1,7 @@
 {
   "name": "demo-tt-try-on",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Tattoo try-on: standalone demo (GEM-495).",
   "scripts": {
