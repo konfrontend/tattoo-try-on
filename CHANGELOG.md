@@ -1,26 +1,18 @@
 # Changelog
 
-Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: see the README.
 
-## Unreleased
+## 1.0.0
 
 ### Added
 
-- Adaptive resolution: lowers resolution while the view moves, as far as the device needs. Smooth moves on slow GPUs.
-- Start options `body`, `shape`, `bg`, `theme` in the page address, for links to a set-up view. See the README.
-
-### Changed
-
-- Skin texture on by default.
-- Cheaper Skin texture: one pore per cell and per-vertex shine and lightness. Frame rate holds in Safari on large screens.
-- Smaller Strips and Design tiles on narrow screens, to give the Body room. Hit areas stay 44 px.
-- Body and part buttons labelled in words only, following Sleeve's "prefer a word".
-- Gesture lock first among the Selected Decal's controls.
-
-### Removed
-
-- Delete button on narrow screens, which the long-press menu already covers. More room for the Body.
-
-### Fixed
-
-- Long press on a Decal no longer selects text or opens the system callout.
+- Body: female or male, slim, regular or stout. Body parts frame the camera on one region.
+- Catalogue of Designs by Nataliia Musikhina, plus up to 5 uploads in PNG or WebP.
+- Decals: up to 10, moved, scaled and rotated on the skin, laid by the Wrap. Overlaps allowed.
+- Ink colour, Opacity and Flips per Decal.
+- Gesture lock: every gesture moves the Selected Decal. No slips into moving the view.
+- Skin tone from presets or a free pick, past real skin to match a Design's bare-skin parts. Skin texture on or off.
+- Background: solid colour or one of 19 Skyboxes, which also light the Body.
+- Print: the view as a PNG, Background included.
+- Accent: five interface colours.
+- Start options `body`, `shape`, `bg`, `theme` in the page address, for links to a set-up view.
