@@ -13,6 +13,12 @@
       "runtimeExecutable": "env",
       "runtimeArgs": ["NO_HTTPS=1", "pnpm", "dev", "--port", "5174", "--strictPort"],
       "port": 5174
+    },
+    {
+      "name": "try-on-build",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["NO_HTTPS=1", "pnpm", "preview", "--port", "4173", "--strictPort"],
+      "port": 4173
     }
   ]
 }
