@@ -108,6 +108,7 @@ export function App() {
 
   return (
     <>
+      {/* The static shell in index.html repeats the classes of this main, its spine and DesignStrip's outer boxes; change them together. */}
       <main
         hidden={unsupported}
         className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
