@@ -6,8 +6,8 @@
 
 Preview tattoo designs on a 3D body, right in the browser: **[ttt.saltrice.dev](https://ttt.saltrice.dev)**
 
-<!-- Media slot: animation of placing a design. File: docs/media/place-a-design.gif
-![Placing a tattoo design on the 3D body](docs/media/place-a-design.gif)
+<!-- Media slot: animation of placing a design. File: docs/media/place-a-design.webp
+![Placing a tattoo design on the 3D body](docs/media/place-a-design.webp)
 -->
 
 <!-- Media slots: screenshots. Files: docs/media/screenshot-design.png, docs/media/screenshot-skybox.png, docs/media/screenshot-phone.png
