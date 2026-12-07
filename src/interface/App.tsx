@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { bodySet, paperDoll } from '../body-set'
@@ -259,6 +260,7 @@ export function App() {
           </p>
         </div>
       )}
+      <SpeedInsights />
     </>
   )
 }
