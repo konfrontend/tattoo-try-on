@@ -2,13 +2,21 @@ import type { Decal, Design, Ink, TryOn } from '../try-on'
 import asturiasHorses from './catalogue/Asturias horses.png'
 import ornaments from './catalogue/Ornaments.png'
 import spainAsturia from './catalogue/Spain Asturia.png'
+import { createIndexedDbStore } from './store'
+import type { DesignStore } from './store'
 
+export type { DesignStore, StoredDesign } from './store'
 
 export interface DesignTile {
   id: string
   /** An image URL for the tile. */
   src: string
   ink: Ink
+}
+
+export interface UserTile extends DesignTile {
+  /** The file name without its extension; shown only as text. */
+  name: string
 }
 
 /** In strip order. Ids are kebab-case, as tile names are read from them. */
@@ -18,32 +26,41 @@ const DEMO_SET: DesignTile[] = [
   { id: 'spain-asturia', src: spainAsturia, ink: 'black' },
 ]
 
-/** An upload decoded for placing. */
+/** A file decoded for placing. */
 export interface Decoded {
   image: ImageBitmap
-  /** An image URL for its tile. */
-  src: string
+  /** The image re-encoded, which is kept on the device and shown in the tile. */
+  blob: Blob
   ink: Ink
 }
 
 export interface DesignsOptions {
   demoSet?: DesignTile[]
   decode?: (file: Blob) => Promise<Decoded>
+  store?: DesignStore
 }
 
-/** Why an upload was refused: not a PNG or WebP, over `MAX_BYTES`, or unreadable. */
+/** Why a file was refused: not a PNG or WebP, over `MAX_BYTES`, or unreadable. */
 export type Refusal = 'type' | 'size' | 'decode'
 
+export interface AddResult {
+  /** In pick order. */
+  refused: { name: string; refusal: Refusal }[]
+  /** Files left out once the User set was full. */
+  skipped: number
+}
+
 export interface DesignsSnapshot {
-  /** In strip order: uploads newest first, then the Demo set. */
-  tiles: (DesignTile & { upload: boolean })[]
-  /** No room for another upload; nothing is evicted to make room. */
+  demoSet: DesignTile[]
+  /** In the order added. */
+  userSet: UserTile[]
+  /** No room in the User set for another Design; nothing is evicted to make room. */
   full: boolean
 }
 
-const MAX_UPLOADS = 5
+const MAX_USER_SET = 10
 const MAX_BYTES = 20 * 1024 * 1024
-/** Uploads are downscaled to this longer edge, in pixels. */
+/** Files are downscaled to this longer edge, in pixels. */
 const LONG_EDGE = 1024
 
 /** File signatures, by byte offset; the picker's `accept` is only a hint on some platforms. */
@@ -72,7 +89,7 @@ function inkOf({ data }: ImageData): Ink {
 }
 
 /** The first frame of an animated WebP; the tile shows the same still. */
-async function decodeUpload(file: Blob): Promise<Decoded> {
+async function decodeFile(file: Blob): Promise<Decoded> {
   const full = await createImageBitmap(file)
   const scale = Math.min(1, LONG_EDGE / Math.max(full.width, full.height))
   const canvas = new OffscreenCanvas(Math.max(1, Math.round(full.width * scale)), Math.max(1, Math.round(full.height * scale)))
@@ -85,8 +102,8 @@ async function decodeUpload(file: Blob): Promise<Decoded> {
   } finally {
     full.close()
   }
-  const tile = await canvas.convertToBlob()
-  return { image: canvas.transferToImageBitmap(), src: URL.createObjectURL(tile), ink }
+  const blob = await canvas.convertToBlob()
+  return { image: canvas.transferToImageBitmap(), blob, ink }
 }
 
 async function fetchDesign(src: string) {
@@ -95,11 +112,21 @@ async function fetchDesign(src: string) {
   return createImageBitmap(await response.blob())
 }
 
-/** The Demo set and the user's uploads, which stay in memory on the device. */
-export function createDesigns({ demoSet = DEMO_SET, decode = decodeUpload }: DesignsOptions = {}) {
+function nameOf(file: Blob) {
+  return file instanceof File ? file.name.replace(/\.[^.]*$/, '') : ''
+}
+
+interface UserDesign extends UserTile {
+  blob: Blob
+  /** Null until placed, for a Design read back from the store. */
+  image: ImageBitmap | null
+  order: number
+}
+
+/** The Demo set, and the User set, which is kept on the device in `store` and never leaves it. */
+export function createDesigns({ demoSet = DEMO_SET, decode = decodeFile, store = createIndexedDbStore() }: DesignsOptions = {}) {
   const listeners = new Set<() => void>()
-  /** Newest first. */
-  const uploads: (DesignTile & Decoded)[] = []
+  const userSet: UserDesign[] = []
   /** Decodes under way; they count towards the cap so a quick second pick cannot pass it. */
   let decoding = 0
   let nextId = 1
@@ -109,58 +136,135 @@ export function createDesigns({ demoSet = DEMO_SET, decode = decodeUpload }: Des
 
   function update() {
     snapshot = {
-      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...demoSet.map((tile) => ({ ...tile, upload: false }))],
-      full: uploads.length + decoding >= MAX_UPLOADS,
+      demoSet,
+      userSet: userSet.map(({ id, src, ink, name }) => ({ id, src, ink, name })),
+      full: userSet.length + decoding >= MAX_USER_SET,
     }
     listeners.forEach((listener) => listener())
   }
   update()
 
+  /** Settles once the User set kept on the device is read back; a browser that cannot read it starts with an empty one. */
+  const restored = store.list().then(
+    (stored) => {
+      for (const { id, name, image, ink, order } of stored.sort((a, b) => a.order - b.order)) {
+        userSet.push({ id, name, ink, order, blob: image, image: null, src: URL.createObjectURL(image) })
+        nextId = Math.max(nextId, Number(id.replace('user-', '')) + 1 || 0)
+      }
+      update()
+    },
+    (error: unknown) => console.warn(error),
+  )
+
+  /** The file decoded, or why it was refused. */
+  async function check(file: Blob): Promise<Decoded | Refusal> {
+    try {
+      if (file.size > MAX_BYTES) return 'size'
+      if (!(await isPngOrWebp(file))) return 'type'
+      return await decode(file)
+    } catch {
+      return 'decode'
+    }
+  }
+
+  /** A browser that refuses to store, in private mode or over quota, still keeps the Design for the visit. */
+  async function keep(design: UserDesign) {
+    await store.put({ id: design.id, name: design.name, image: design.blob, ink: design.ink, order: design.order }).catch(console.warn)
+  }
+
   return {
+    restored,
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    /** Why the file was refused, or null once it is in the strip or while full. */
-    async upload(file: Blob): Promise<Refusal | null> {
-      if (snapshot.full) return null
-      decoding++
-      update()
-      let refused: Refusal | null
-      let decoded: Decoded | undefined
-      try {
-        refused = file.size > MAX_BYTES ? 'size' : (await isPngOrWebp(file)) ? null : 'type'
-        if (!refused) decoded = await decode(file)
-      } catch {
-        refused = 'decode'
+    /** Checked and decoded one by one, in pick order. */
+    async add(files: Blob[]): Promise<AddResult> {
+      await restored
+      const result: AddResult = { refused: [], skipped: 0 }
+      for (const file of files) {
+        if (snapshot.full) {
+          result.skipped++
+          continue
+        }
+        decoding++
+        update()
+        const checked = await check(file)
+        decoding--
+        if (typeof checked === 'string') {
+          result.refused.push({ name: file instanceof File ? file.name : '', refusal: checked })
+          update()
+          continue
+        }
+        const design: UserDesign = {
+          id: `user-${nextId++}`,
+          name: nameOf(file),
+          src: URL.createObjectURL(checked.blob),
+          ...checked,
+          order: (userSet.at(-1)?.order ?? 0) + 1,
+        }
+        userSet.push(design)
+        update()
+        await keep(design)
       }
-      decoding--
-      if (decoded) uploads.unshift({ id: `upload-${nextId++}`, ...decoded })
-      update()
-      return refused
+      return result
     },
-    /** Removes an upload; when it has Decals, only once `confirm` resolves true, and its Decals with it. */
-    async remove(
+    /**
+     * Runs the file through the same checks as adding; once it passes, the User set Design keeps its id, name and place,
+     * takes the new image and Ink, and its Decals swap to it. Why the file was refused, or null.
+     */
+    async replace(id: string, file: Blob, tryOn: Pick<TryOn, 'replaceDesign'>): Promise<Refusal | null> {
+      await restored
+      if (!userSet.some((design) => design.id === id)) return null
+      const checked = await check(file)
+      if (typeof checked === 'string') return checked
+      const design = userSet.find((design) => design.id === id)
+      // Deleted while the file was decoded.
+      if (!design) {
+        checked.image.close()
+        return null
+      }
+      design.image?.close()
+      URL.revokeObjectURL(design.src)
+      Object.assign(design, checked, { src: URL.createObjectURL(checked.blob) })
+      update()
+      tryOn.replaceDesign({ id, image: checked.image, ink: checked.ink })
+      await keep(design)
+      return null
+    },
+    /** Deletes a User set Design; when it has Decals, only once `confirm` resolves true, and its Decals with it. */
+    async delete(
       id: string,
       tryOn: Pick<TryOn, 'removeDecalsOf'> & { getSnapshot(): { decals: Pick<Decal, 'designId'>[] } },
       confirm: () => Promise<boolean>,
     ) {
-      if (!uploads.some((upload) => upload.id === id)) return
+      await restored
+      if (!userSet.some((design) => design.id === id)) return
       if (tryOn.getSnapshot().decals.some(({ designId }) => designId === id)) {
         if (!(await confirm())) return
         tryOn.removeDecalsOf(id)
       }
-      const index = uploads.findIndex((upload) => upload.id === id)
+      const index = userSet.findIndex((design) => design.id === id)
       if (index < 0) return
-      const [{ image, src }] = uploads.splice(index, 1)
-      image.close()
+      const [{ image, src }] = userSet.splice(index, 1)
+      image?.close()
       URL.revokeObjectURL(src)
       update()
+      await store.delete(id).catch(console.warn)
     },
     load(id: string): Promise<Design> {
-      const upload = uploads.find((tile) => tile.id === id)
-      if (upload) return Promise.resolve({ id, image: upload.image, ink: upload.ink })
+      const user = userSet.find((design) => design.id === id)
+      if (user) {
+        if (user.image) return Promise.resolve({ id, image: user.image, ink: user.ink })
+        const { blob } = user
+        return createImageBitmap(blob).then((image) => {
+          // Another load, or a replace, got there first.
+          if (user.image || user.blob !== blob) image.close()
+          else user.image = image
+          return { id, image: user.image!, ink: user.ink }
+        })
+      }
       let design = fetched.get(id)
       if (!design) {
         const { src, ink } = demoSet.find((tile) => tile.id === id)!

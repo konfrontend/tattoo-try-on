@@ -4,15 +4,13 @@ import type { DesignsSnapshot } from '../designs'
 import { DesignStrip } from './DesignStrip'
 
 const DESIGNS: DesignsSnapshot = {
-  tiles: [
-    { id: 'my-rose', src: 'my-rose.png', ink: 'black', upload: true },
-    { id: 'ornaments', src: 'ornaments.png', ink: 'black', upload: false },
-  ],
+  demoSet: [{ id: 'ornaments', src: 'ornaments.png', ink: 'black' }],
+  userSet: [{ id: 'user-1', name: 'my rose', src: 'blob:rose', ink: 'black' }],
   full: false,
 }
 
 function strip(props: Partial<Parameters<typeof DesignStrip>[0]> = {}) {
-  return render(<DesignStrip designs={DESIGNS} disabled={false} full={false} onDesign={() => {}} onUpload={async () => null} onRemove={() => {}} selected={false} onDelete={() => {}} {...props} />)
+  return render(<DesignStrip designs={DESIGNS} disabled={false} full={false} onDesign={() => {}} onAdd={async () => ({ refused: [], skipped: 0 })} onReplace={async () => null} onRemove={() => {}} selected={false} onDelete={() => {}} {...props} />)
 }
 
 test('a Design Tile is a plain button that adds its Design and never reports a picked state', () => {
@@ -25,7 +23,7 @@ test('a Design Tile is a plain button that adds its Design and never reports a p
     expect(tile.hasAttribute('aria-pressed')).toBe(false)
     expect(tile.hasAttribute('aria-checked')).toBe(false)
   }
-  expect(onDesign.mock.calls).toEqual([['ornaments'], ['my-rose']])
+  expect(onDesign.mock.calls).toEqual([['ornaments'], ['user-1']])
 })
 
 test('a Design Tile cannot be used while no Decal can be added', () => {
@@ -39,7 +37,7 @@ test('a Design Tile cannot be used while no Decal can be added', () => {
   expect(onDesign).not.toHaveBeenCalled()
 })
 
-test('removing an upload asks first, with plain buttons, and answers with the one used', async () => {
+test('deleting a User set Design asks first, with plain buttons, and answers with the one used', async () => {
   const answers: boolean[] = []
   strip({ onRemove: async (_, confirm) => void answers.push(await confirm()) })
 
@@ -77,4 +75,41 @@ test('Delete is left out without onDelete, even with a Selected Decal', () => {
   strip({ onDelete: undefined, selected: true })
 
   expect(screen.queryByRole('button', { name: 'delete the selected design', hidden: true })).toBeNull()
+})
+
+function pick(input: HTMLElement, ...names: string[]) {
+  const files = names.map((name) => new File([], name, { type: 'image/png' }))
+  fireEvent.change(input, { target: { files } })
+  return files
+}
+
+test('adds every file picked, in pick order, and says which were refused and how many were skipped', async () => {
+  const onAdd = vi.fn(async () => ({ refused: [{ name: 'photo.jpg', refusal: 'type' as const }], skipped: 2 }))
+  const { container } = strip({ onAdd })
+
+  const files = pick(container.querySelector('input[multiple]')!, 'rose.png', 'photo.jpg', 'skull.png', 'anchor.png')
+
+  expect(onAdd).toHaveBeenCalledWith(files)
+  const notice = await screen.findByRole('status')
+  expect(notice.textContent).toContain('photo.jpg: png or webp only')
+  expect(notice.textContent).toContain('2 skipped')
+})
+
+test('a User set Design can be replaced with one file, and a refused file says why', async () => {
+  const onReplace = vi.fn(async () => 'decode' as const)
+  const { container } = strip({ onReplace })
+
+  fireEvent.click(screen.getByRole('button', { name: 'replace your my rose' }))
+  const [file] = pick(container.querySelector('input:not([multiple])')!, 'rose v2.png')
+
+  expect(onReplace).toHaveBeenCalledWith('user-1', file)
+  expect((await screen.findByRole('status')).textContent).toBe("can't read this image")
+  expect(screen.queryByRole('button', { name: 'replace ornaments' })).toBeNull()
+})
+
+test('a User set tile names its Design as text, never as markup', () => {
+  strip({ designs: { ...DESIGNS, userSet: [{ id: 'user-2', name: '<img src=x onerror=alert(1)>', src: 'blob:x', ink: 'black' }] } })
+
+  expect(screen.getByRole('button', { name: 'your <img src=x onerror=alert(1)>' })).toBeTruthy()
+  expect(document.querySelector('img[src="x"]')).toBeNull()
 })

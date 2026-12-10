@@ -348,6 +348,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     grab(id: string, at: Point) {
       surface.grab(id, decals.point(id), at)
     },
+    setDecalDesign: redrawn(decals.setDesign),
     moveDecal: redrawn(decals.move),
     transformDecal: redrawn(decals.transform),
     flipDecal: redrawn(decals.flip),
