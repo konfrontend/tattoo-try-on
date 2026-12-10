@@ -6,7 +6,8 @@ import { useWide } from './useWide'
 
 const REFUSALS: Record<Refusal, string> = {
   type: 'png or webp only',
-  size: 'too big: 20 MB max',
+  size: 'too big: 10 MB max',
+  pixels: 'too big: 8192 px max',
   decode: "can't read this image",
 }
 

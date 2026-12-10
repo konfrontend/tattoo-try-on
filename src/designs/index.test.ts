@@ -5,10 +5,27 @@ import type { Design } from '../try-on'
 import jpg from './fixtures/design.jpg?inline'
 import png from './fixtures/design.png?inline'
 import webp from './fixtures/design.webp?inline'
+import edgeWebp from './fixtures/edge-extended.webp?inline'
+import edgePng from './fixtures/edge.png?inline'
+import tallExtended from './fixtures/tall-extended.webp?inline'
+import tallLossless from './fixtures/tall-lossless.webp?inline'
+import wideLossy from './fixtures/wide-lossy.webp?inline'
+import widePng from './fixtures/wide.png?inline'
 
 const demoSet = [{ id: 'feet', src: 'feet.png', ink: 'black' as const }]
 
-const fixtures: Record<string, string> = { 'design.png': png, 'design.webp': webp, 'design.jpg': jpg }
+/** The `wide`, `tall` and `edge` files are headers only, 8193 px or 8192 px on an edge. */
+const fixtures: Record<string, string> = {
+  'design.png': png,
+  'design.webp': webp,
+  'design.jpg': jpg,
+  'wide.png': widePng,
+  'edge.png': edgePng,
+  'wide-lossy.webp': wideLossy,
+  'tall-lossless.webp': tallLossless,
+  'tall-extended.webp': tallExtended,
+  'edge-extended.webp': edgeWebp,
+}
 
 /** `type` is what the browser claims, whatever the bytes are. */
 async function fixture(name: string, type: string, as = name) {
@@ -79,7 +96,7 @@ test('adds several files in pick order, refusing each bad one with its reason an
   let decoded = 0
   const designs = designsWith({ decode: async (file) => (decoded++, decode(file)) })
   const [rose, skull] = await pngs('rose', 'skull')
-  const huge = new File([rose, new Uint8Array(20 * 1024 * 1024 + 1 - rose.size)], 'huge.png', { type: 'image/png' })
+  const huge = new File([rose, new Uint8Array(10 * 1024 * 1024 + 1 - rose.size)], 'huge.png', { type: 'image/png' })
 
   const result = await designs.add([rose, await fixture('design.jpg', 'image/png', 'photo.png'), huge, skull])
 
@@ -101,6 +118,54 @@ test('refuses a JPEG, even one that claims to be a PNG', async () => {
 
   expect(result.refused.map(({ refusal }) => refusal)).toEqual(['type', 'type'])
   expect(designs.getSnapshot().userSet).toEqual([])
+})
+
+test('refuses a PNG or WebP over 8192 px on either edge without decoding it, and keeps the files after it', async () => {
+  let decoded = 0
+  const designs = designsWith({ decode: async (file) => (decoded++, decode(file)) })
+  const [rose] = await pngs('rose')
+  const over = await Promise.all(
+    [
+      ['wide.png', 'image/png'],
+      ['wide-lossy.webp', 'image/webp'],
+      ['tall-lossless.webp', 'image/webp'],
+      ['tall-extended.webp', 'image/webp'],
+    ].map(([name, type]) => fixture(name, type)),
+  )
+
+  const result = await designs.add([...over, rose])
+
+  expect(result).toEqual({
+    refused: [
+      { name: 'wide.png', refusal: 'pixels' },
+      { name: 'wide-lossy.webp', refusal: 'pixels' },
+      { name: 'tall-lossless.webp', refusal: 'pixels' },
+      { name: 'tall-extended.webp', refusal: 'pixels' },
+    ],
+    skipped: 0,
+  })
+  expect(decoded).toBe(1)
+  expect(userSetOf(designs)).toEqual(['rose'])
+})
+
+test('adds a PNG or WebP 8192 px on each edge', async () => {
+  const designs = designsWith()
+
+  const result = await designs.add([await fixture('edge.png', 'image/png'), await fixture('edge-extended.webp', 'image/webp')])
+
+  expect(result).toEqual({ refused: [], skipped: 0 })
+  expect(userSetOf(designs)).toEqual(['edge', 'edge-extended'])
+})
+
+test('a replacement over 8192 px is refused and leaves the Design as it was', async () => {
+  const { designs, rose } = await threeAdded()
+  const { tryOn, replaced } = replacingTryOn()
+  const before = designs.getSnapshot()
+
+  expect(await designs.replace(rose.id, await fixture('wide.png', 'image/png'), tryOn)).toBe('pixels')
+
+  expect(designs.getSnapshot()).toEqual(before)
+  expect(replaced).toEqual([])
 })
 
 test('refuses a PNG that fails to decode', async () => {
