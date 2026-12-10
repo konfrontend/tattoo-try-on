@@ -156,7 +156,7 @@ export function DesignStrip({
     document.getElementById(tabId(next))?.focus()
   }
 
-  const message = notice ?? (full ? 'limit reached: 10 placed' : userSetFull ? '10 uploads: remove one first' : null)
+  const message = notice ?? (full ? 'limit reached: 10 placed' : userSetFull ? '10 designs: remove one first' : null)
 
   const tiles: Record<DesignSet, { id: string; name: string; src: string; ink: string; user: boolean }[]> = {
     demo: demoSet.map((tile) => ({ ...tile, name: nameOf(tile.id), user: false })),
@@ -286,7 +286,7 @@ export function DesignStrip({
       <AlertDialog.Root open={asking} onOpenChange={(open) => open || answer(false)}>
         <AlertDialog.Portal>
           <AlertDialog.Popup className="sl-popover fixed top-1/2 left-1/2 grid w-[min(20rem,calc(100vw-2*var(--edge)))] -translate-1/2 gap-edge p-edge outline-none">
-            <AlertDialog.Title className="border-b-line border-black pb-edge font-normal">remove upload</AlertDialog.Title>
+            <AlertDialog.Title className="border-b-line border-black pb-edge font-normal">remove design</AlertDialog.Title>
             <AlertDialog.Description>it is placed on the body. removing it takes it off too.</AlertDialog.Description>
             <div className="flex gap-gap">
               <AlertDialog.Close className="sl-button flex-1">keep</AlertDialog.Close>
