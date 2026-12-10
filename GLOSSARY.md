@@ -9,12 +9,24 @@ The feature where a user places Designs on a Body and sees how they sit on it.
 _Avoid_: AR, preview
 
 **Design**:
-A tattoo image that the user places on the Body. It comes from the Catalogue or from the user's own upload.
+A tattoo image from the Catalogue that the user places on the Body.
 _Avoid_: Tattoo, sketch, artwork
 
 **Catalogue**:
-The built-in set of Designs that ships with the Try-on. A user's uploads are not part of it.
+Every Design the user can place, held in two Design sets: the Demo set and the User set.
 _Avoid_: Available Designs, gallery, library
+
+**Design set**:
+One of the Catalogue's two groups of Designs, which the user looks at one at a time.
+_Avoid_: Pack, collection, folder
+
+**Demo set**:
+The Design set by a tattoo artist that ships with the Try-on. The user cannot add to it or delete from it.
+_Avoid_: Samples, built-in designs
+
+**User set**:
+The Design set of up to 10 Designs that the user takes from their own files. It is kept on their device and never leaves it; the user adds, deletes and replaces its Designs.
+_Avoid_: Uploads, my designs
 
 **Body**:
 A generic 3D model of an adult body that the user places Designs on. It is never the user's own body.
