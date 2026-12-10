@@ -1,0 +1,47 @@
+/* Black inside its Tile's frame at the top right; it shows while the Tile is hovered or holds focus, and always on touch. */
+.delete-tag {
+  --side: 22px;
+  position: absolute;
+  top: var(--line);
+  right: var(--line);
+  display: grid;
+  place-items: center;
+  width: var(--side);
+  height: var(--side);
+  padding: 0;
+  border: 0;
+  background: var(--black);
+  color: var(--white);
+  font: var(--text-glyph-small);
+  font-size: 13px;
+  cursor: pointer;
+}
+/* Its hit area grows to a target. */
+.delete-tag::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--side) - var(--target)) / 2);
+}
+.sl-tile[data-ink='white'] ~ .delete-tag {
+  background: var(--white);
+  color: var(--black);
+}
+.delete-tag:focus-visible {
+  outline: var(--line) solid var(--black);
+  outline-offset: var(--line);
+}
+@media (hover: hover) {
+  .delete-tag {
+    opacity: 0;
+  }
+  :is(:hover, :focus-within) > .delete-tag {
+    opacity: 1;
+  }
+  /* Hovering the tag lifts its Tile too, and the tag rises with it, so it stays inside the frame. */
+  :has(> .delete-tag):hover:has(> .sl-tile:not(:disabled, :active)) > :is(.sl-tile, .delete-tag) {
+    translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+  }
+  :has(> .delete-tag):hover:has(> .sl-tile:not(:disabled, :active)) > .sl-tile {
+    box-shadow: var(--shadow-lifted);
+  }
+}

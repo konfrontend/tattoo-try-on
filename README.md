@@ -21,7 +21,7 @@ Preview tattoo designs on a 3D body, right in the browser: **[ttt.saltrice.dev](
 ## Features
 
 - Female or male body, each slim, regular or stout. Jump the camera to a part of the body in one tap.
-- A set of designs by a tattoo artist, or upload your own PNG or WebP.
+- A set of designs by a tattoo artist, or add your own PNG or WebP. Your files stay on your device.
 - Place up to 10 tattoos. Drag, scale and rotate each one; it follows the skin like a stencil and may overlap others.
 - Change each tattoo's ink colour and opacity, and flip it left to right or top to bottom.
 - Gesture lock: every gesture moves the selected tattoo, so it does not slip into moving the view.

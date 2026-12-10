@@ -66,6 +66,7 @@ export function App() {
   const placeSelection = useRef<((box: Box | null) => void) | null>(null)
   /** The Try-on's last selection box. */
   const selectionBox = useRef<Box | null>(null)
+  const canvasFrame = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     bodySet,
     bodyType: START.bodyType,
@@ -116,7 +117,7 @@ export function App() {
         {wide && <div className="grain border-r-line border-black" />}
         {/* The canvas is full-bleed until wide, then framed by the Strips' thickness. */}
         <div className="relative min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
-          <div className="relative size-full overflow-hidden border-black bg-black wide:border-line">
+          <div ref={canvasFrame} className="relative size-full overflow-hidden border-black bg-black wide:border-line">
             <DecalMenu boxRef={selectionBox} onDelete={deleteSelected}>
               <canvas ref={ref} className="block size-full" />
             </DecalMenu>
@@ -229,7 +230,7 @@ export function App() {
               </div>
               <div role="toolbar" aria-label="ink" className={`sl-strip absolute right-0 bottom-0 ${REACH.up}`}>
                 <InkPopover
-                  color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
+                  color={selected.inkColor === null ? OWN_INK[designs.ink(selected.designId) ?? 'black'] : inks[selected.id]}
                   picked={selected.inkColor !== null}
                   onColor={(next) => {
                     setInks((picked) => ({ ...picked, [selected.id]: next }))
@@ -246,8 +247,12 @@ export function App() {
           disabled={!ready}
           full={snapshot.full}
           onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
-          onUpload={designs.upload}
-          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
+          onAdd={designs.add}
+          // Without a Try-on there are no Decals to swap.
+          onReplace={(id, file) => designs.replace(id, file, tryOn ?? { replaceDesign() {} })}
+          onDeleteDesign={(id, confirm) => tryOn && designs.delete(id, tryOn, confirm)}
+          restored={designs.restored}
+          dropOn={canvasFrame}
           selected={selected !== undefined}
           onDelete={wide ? deleteSelected : undefined}
         />
