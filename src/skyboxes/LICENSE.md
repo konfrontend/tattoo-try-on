@@ -6,7 +6,7 @@ commercial projects. `pnpm skybox <source> [id]` imports one: it writes the face
 
 ## Retro Skyboxes Pack
 
-By Vladislav Zh (https://vladislavzh.net). One 512×512 PNG per face.
+By Vladislav Zh (https://opengameart.org/content/retro-skyboxes-pack). One 512×512 PNG per face.
 
 | Skybox | Sky in the pack |
 | --- | --- |
@@ -19,7 +19,7 @@ By Vladislav Zh (https://vladislavzh.net). One 512×512 PNG per face.
 
 ## Screaming Brain Studios cubemaps
 
-By Screaming Brain Studios (https://screamingbrainstudios.com). One cross image per sky, with 512×512 faces.
+By Screaming Brain Studios (https://opengameart.org/content/planet-surface-skyboxes). One cross image per sky, with 512×512 faces.
 
 | Skybox | File in the set |
 | --- | --- |

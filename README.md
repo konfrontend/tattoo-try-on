@@ -59,9 +59,11 @@ The site counts visits anonymously and without cookies, with Vercel Web Analytic
 
 ## Credits
 
-- Design and code by [Konstantin Dolbilov](https://github.com/konfrontend)
-- Tattoo designs provided by Nataliia Musikhina ([website](https://nataliiamusikhina.com), [Instagram](https://www.instagram.com/hermit.tt/))
+- Tattoo designs by Nataliia Musikhina ([website](https://nataliiamusikhina.com), [Instagram](https://www.instagram.com/hermit.tt/))
+
+Resources:
 - 3D models generated using [MakeHuman](https://static.makehumancommunity.org)
+- Backgrounds from [Vladislav Zh](https://opengameart.org/content/retro-skyboxes-pack) and [Screaming Brain Studios](https://opengameart.org/content/planet-surface-skyboxes)
 
 Sources and terms of every third-party part are in [NOTICE.md](NOTICE.md).
 

@@ -18,11 +18,8 @@ export function AboutPopover() {
           Design and code by <ExternalLink href="https://github.com/konfrontend">Konstantin Dolbilov</ExternalLink>
         </li>
         <li>
-          Tattoo designs provided by <ExternalLink href="https://nataliiamusikhina.com">Nataliia Musikhina</ExternalLink> (
+          Tattoo designs by <ExternalLink href="https://nataliiamusikhina.com">Nataliia Musikhina</ExternalLink> (
           <ExternalLink href="https://www.instagram.com/hermit.tt/">instagram</ExternalLink>)
-        </li>
-        <li>
-          3D models generated using <ExternalLink href="https://static.makehumancommunity.org">MakeHuman</ExternalLink>
         </li>
       </ul>
     </ToolPopover>
