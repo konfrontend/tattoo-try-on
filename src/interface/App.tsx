@@ -66,6 +66,7 @@ export function App() {
   const placeSelection = useRef<((box: Box | null) => void) | null>(null)
   /** The Try-on's last selection box. */
   const selectionBox = useRef<Box | null>(null)
+  const canvasFrame = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     bodySet,
     bodyType: START.bodyType,
@@ -116,7 +117,7 @@ export function App() {
         {wide && <div className="grain border-r-line border-black" />}
         {/* The canvas is full-bleed until wide, then framed by the Strips' thickness. */}
         <div className="relative min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
-          <div className="relative size-full overflow-hidden border-black bg-black wide:border-line">
+          <div ref={canvasFrame} className="relative size-full overflow-hidden border-black bg-black wide:border-line">
             <DecalMenu boxRef={selectionBox} onDelete={deleteSelected}>
               <canvas ref={ref} className="block size-full" />
             </DecalMenu>
@@ -250,6 +251,8 @@ export function App() {
           // Without a Try-on there are no Decals to swap.
           onReplace={(id, file) => designs.replace(id, file, tryOn ?? { replaceDesign() {} })}
           onRemove={(id, confirm) => tryOn && designs.delete(id, tryOn, confirm)}
+          restored={designs.restored}
+          dropOn={canvasFrame}
           selected={selected !== undefined}
           onDelete={wide ? deleteSelected : undefined}
         />
