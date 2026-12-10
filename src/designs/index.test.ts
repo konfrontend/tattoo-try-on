@@ -276,7 +276,7 @@ function replacingTryOn() {
   return { tryOn: { replaceDesign: (design: Design) => void replaced.push(design) }, replaced }
 }
 
-test('replacing a User set Design keeps its id, name and place, takes the new image and Ink, and swaps it under its Decals', async () => {
+test('replacing a User set Design keeps its id and place, takes the new image, Ink and name, and swaps it under its Decals', async () => {
   const store = memoryStore()
   const { designs, rose } = await threeAdded(store)
   const { tryOn, replaced } = replacingTryOn()
@@ -285,16 +285,16 @@ test('replacing a User set Design keeps its id, name and place, takes the new im
   expect(await designs.replace(rose.id, white, tryOn)).toBeNull()
 
   const [after] = designs.getSnapshot().userSet
-  expect([after.id, after.name, after.ink]).toEqual([rose.id, 'rose', 'white'])
+  expect([after.id, after.name, after.ink]).toEqual([rose.id, 'white rose', 'white'])
   expect(after.src).not.toBe(rose.src)
-  expect(userSetOf(designs)).toEqual(['rose', 'skull', 'anchor'])
+  expect(userSetOf(designs)).toEqual(['white rose', 'skull', 'anchor'])
   expect(replaced.map(({ id, ink }) => [id, ink])).toEqual([[rose.id, 'white']])
   expect(await designs.load(rose.id)).toMatchObject({ id: rose.id, ink: 'white' })
 
   const later = designsWith({ store })
   await later.restored
   expect(later.getSnapshot().userSet.map(({ id, name, ink }) => [id, name, ink])).toEqual([
-    [rose.id, 'rose', 'white'],
+    [rose.id, 'white rose', 'white'],
     ...designs.getSnapshot().userSet.slice(1).map(({ id, name, ink }) => [id, name, ink]),
   ])
 })

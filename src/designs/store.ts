@@ -4,8 +4,7 @@ import type { Ink } from '../try-on'
 export interface StoredDesign {
   id: string
   name: string
-  /** The re-encoded image. */
-  image: Blob
+  blob: Blob
   ink: Ink
   /** The User set lists Designs by it, lowest first. */
   order: number
