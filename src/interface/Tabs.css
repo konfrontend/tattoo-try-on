@@ -1,0 +1,13 @@
+/* Built from a Strip, as Sleeve has no Tabs: the open tab is drawn like a Strip option that is on. */
+.tabs > [role='tab'][aria-selected='true'] {
+  translate: none;
+  box-shadow: inset var(--lift) var(--lift) 0 var(--black);
+  background: var(--white);
+  cursor: default;
+}
+.tabs > [role='tab'][aria-selected='true'] > * {
+  translate: 1px 1px;
+}
+.tabs[aria-orientation='vertical'] > [role='tab'] {
+  justify-content: start;
+}

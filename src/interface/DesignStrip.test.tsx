@@ -12,7 +12,7 @@ const DESIGNS: DesignsSnapshot = {
 type Props = Parameters<typeof DesignStrip>[0]
 
 function props(overrides: Partial<Props> = {}): Props {
-  return { designs: DESIGNS, disabled: false, full: false, onDesign() {}, onAdd: async () => ({ refused: [], skipped: 0 }), onReplace: async () => null, onRemove() {}, restored: Promise.resolve(), selected: false, onDelete() {}, ...overrides }
+  return { designs: DESIGNS, disabled: false, full: false, onDesign() {}, onAdd: async () => ({ refused: [], skipped: 0 }), onReplace: async () => null, onDeleteDesign() {}, restored: Promise.resolve(), selected: false, onDelete() {}, ...overrides }
 }
 
 function strip(overrides: Partial<Props> = {}) {
@@ -78,7 +78,7 @@ test('a Design Tile cannot be used while no Decal can be added', async () => {
 
 test('deleting a User set Design asks first, with plain buttons, and answers with the one used', async () => {
   const answers: boolean[] = []
-  await loaded({ onRemove: async (_, confirm) => void answers.push(await confirm()) })
+  await loaded({ onDeleteDesign: async (_, confirm) => void answers.push(await confirm()) })
 
   fireEvent.click(screen.getByRole('button', { name: 'remove your my rose' }))
   await screen.findByRole('alertdialog', { name: 'remove design' })
@@ -253,11 +253,11 @@ test('files dropped onto the canvas are added', async () => {
   canvas.remove()
 })
 
-test('"yours" stays closed when every file dropped is refused', async () => {
+test('"yours" opens even when every file dropped is refused', async () => {
   await loaded({ designs: { ...DESIGNS, userSet: [] }, onAdd: async () => ({ refused: [{ name: 'photo.jpg', refusal: 'type' }], skipped: 0 }) })
 
   drop(screen.getByRole('tablist'), 'photo.jpg')
 
   expect((await screen.findByRole('status')).textContent).toBe('photo.jpg: png or webp only')
-  expect(openTabName()).toBe('demo')
+  expect(openTabName()).toBe('yours')
 })
