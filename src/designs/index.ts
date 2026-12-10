@@ -40,8 +40,8 @@ export interface DesignsOptions {
   store?: DesignStore
 }
 
-/** Why a file was refused: not a PNG or WebP, over `MAX_BYTES`, or unreadable. */
-export type Refusal = 'type' | 'size' | 'decode'
+/** Why a file was refused: not a PNG or WebP, over `MAX_BYTES`, over `MAX_EDGE` on either edge, or unreadable. */
+export type Refusal = 'type' | 'size' | 'pixels' | 'decode'
 
 export interface AddResult {
   /** In pick order. */
@@ -59,7 +59,9 @@ export interface DesignsSnapshot {
 }
 
 const MAX_USER_SET = 10
-const MAX_BYTES = 20 * 1024 * 1024
+const MAX_BYTES = 10 * 1024 * 1024
+/** In pixels, read from the header before decoding, as a small file can decode to gigabytes. */
+const MAX_EDGE = 8192
 /** Files are downscaled to this longer edge, in pixels. */
 const LONG_EDGE = 1024
 
@@ -72,9 +74,31 @@ const SIGNATURES = [
   ],
 ] as const
 
-async function isPngOrWebp(file: Blob) {
-  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+/** Bytes enough for the signature and the width and height that follow it in either format. */
+const HEADER_BYTES = 30
+
+function isPngOrWebp(head: Uint8Array) {
   return SIGNATURES.some((parts) => parts.every(([offset, bytes]) => bytes.every((byte, i) => head[offset + i] === byte)))
+}
+
+/** Width and height in pixels from a PNG or WebP header, or null for an unknown WebP kind; throws on a header cut short. */
+function sizeOf(head: Uint8Array): [number, number] | null {
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength)
+  if (head[0] === 0x89) return [view.getUint32(16), view.getUint32(20)]
+  const chunk = String.fromCharCode(...head.subarray(12, 16))
+  const uint24 = (offset: number) => view.getUint16(offset, true) | (view.getUint8(offset + 2) << 16)
+  switch (chunk) {
+    case 'VP8 ':
+      return [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff]
+    case 'VP8L': {
+      const bits = view.getUint32(21, true)
+      return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1]
+    }
+    case 'VP8X':
+      return [uint24(24) + 1, uint24(27) + 1]
+    default:
+      return null
+  }
 }
 
 /** Alpha-weighted mean lightness of the pixels, as sRGB luma; an image with no ink counts as black. */
@@ -160,7 +184,11 @@ export function createDesigns({ demoSet = DEMO_SET, decode = decodeFile, store =
   async function check(file: Blob): Promise<Decoded | Refusal> {
     try {
       if (file.size > MAX_BYTES) return 'size'
-      if (!(await isPngOrWebp(file))) return 'type'
+      const head = new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer())
+      if (!isPngOrWebp(head)) return 'type'
+      const size = sizeOf(head)
+      if (!size) return 'decode'
+      if (Math.max(...size) > MAX_EDGE) return 'pixels'
       return await decode(file)
     } catch {
       return 'decode'
