@@ -133,6 +133,30 @@ function clip(u: number, v: number, du: number, dv: number) {
   return true
 }
 
+/** The Design's material, sizes as placed and ink lookup for a Decal. */
+function drawing(design: Design) {
+  const { texture, inner, alpha } = designTexture(design.image)
+  const aspect = design.image.height / design.image.width
+  const material = skinMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  })
+  const ink = inkNode(texture, design.ink)
+  material.colorNode = ink.node
+  return {
+    material,
+    width: aspect > 1 ? LONG_EDGE / aspect : LONG_EDGE,
+    height: aspect > 1 ? LONG_EDGE : LONG_EDGE * aspect,
+    inner,
+    alpha,
+    ink: { color: ink.color, picked: ink.picked },
+  }
+}
+
 /** Each Decal is its own overlay mesh on the body's vertices, alpha-blended over the skin in placement order. */
 export function createDecals(scene: THREE.Scene) {
   /** In placement order. */
@@ -226,38 +250,29 @@ export function createDecals(scene: THREE.Scene) {
       }
     },
     add(id: string, design: Design, anchor: Anchor, up: THREE.Vector3) {
-      const { texture, inner, alpha } = designTexture(design.image)
-      const aspect = design.image.height / design.image.width
-      const material = skinMaterial({
-        map: texture,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      })
-      const ink = inkNode(texture, design.ink)
-      material.colorNode = ink.node
+      const { material, ...drawn } = drawing(design)
       const mesh = new THREE.Mesh(overlayGeometry(), material)
       mesh.frustumCulled = false
       // After the body, then in placement order, so the newest is on top.
       mesh.renderOrder = ++placed
-      const decal: Decal = {
-        anchor,
-        up: up.clone().normalize(),
-        width: aspect > 1 ? LONG_EDGE / aspect : LONG_EDGE,
-        height: aspect > 1 ? LONG_EDGE : LONG_EDGE * aspect,
-        transform: PLACED,
-        flip: UNFLIPPED,
-        inner,
-        alpha,
-        wrap: null,
-        mesh,
-        ink: { color: ink.color, picked: ink.picked },
-      }
+      const decal: Decal = { anchor, up: up.clone().normalize(), transform: PLACED, flip: UNFLIPPED, wrap: null, mesh, ...drawn }
       decals.set(id, decal)
       lay(decal)
       scene.add(mesh)
+    },
+    /** The new image keeps the Decal's long edge, so an image of another shape changes only its short one. */
+    setDesign(id: string, design: Design) {
+      const decal = decals.get(id)!
+      const { material, ...drawn } = drawing(design)
+      const old = decal.mesh.material
+      material.opacity = old.opacity
+      drawn.ink.color.value.copy(decal.ink.color.value)
+      drawn.ink.picked.value = decal.ink.picked.value
+      Object.assign(decal, drawn)
+      decal.mesh.material = material
+      old.map?.dispose()
+      old.dispose()
+      lay(decal)
     },
     move(id: string, anchor: Anchor) {
       const decal = decals.get(id)!

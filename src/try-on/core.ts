@@ -105,6 +105,8 @@ export interface Renderer<Anchor = unknown> {
   setSkybox(id: string | null): void
   /** Places the Decal at the centre of the view. */
   addDecal(id: string, design: Design): void
+  /** Draws the Decal with another image and Ink, where it is and as it is set. */
+  setDecalDesign(id: string, design: Design): void
   /** The Decal whose box is reported, or none. */
   select(id: string | null): void
   /**
@@ -319,6 +321,15 @@ export function createCore<Anchor = unknown>({ bodyType, skinTone, skinTexture, 
     },
     removeDecalsOf(designId: string) {
       for (const { id } of snapshot.decals.filter((decal) => decal.designId === designId)) removeDecal(id)
+    },
+    /** Every Decal of `design.id` takes its new image and Ink, and keeps all else. */
+    replaceDesign(design: Design) {
+      if (disposed) return
+      for (const { id } of snapshot.decals.filter((decal) => decal.designId === design.id)) {
+        if (renderer) renderer.setDecalDesign(id, design)
+        // Setting a key the Map holds keeps its place, so the Decal is still added before the commands queued after it.
+        else queue.set(`decal ${id}`, (to) => to.addDecal(id, design))
+      }
     },
     /** Not queued: until `ready` there is no view to Print. */
     print() {

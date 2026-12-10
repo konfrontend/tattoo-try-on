@@ -229,7 +229,7 @@ export function App() {
               </div>
               <div role="toolbar" aria-label="ink" className={`sl-strip absolute right-0 bottom-0 ${REACH.up}`}>
                 <InkPopover
-                  color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
+                  color={selected.inkColor === null ? OWN_INK[[...shown.userSet, ...shown.demoSet].find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
                   picked={selected.inkColor !== null}
                   onColor={(next) => {
                     setInks((picked) => ({ ...picked, [selected.id]: next }))
@@ -246,8 +246,10 @@ export function App() {
           disabled={!ready}
           full={snapshot.full}
           onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
-          onUpload={designs.upload}
-          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
+          onAdd={designs.add}
+          // Without a Try-on there are no Decals to swap.
+          onReplace={(id, file) => designs.replace(id, file, tryOn ?? { replaceDesign() {} })}
+          onRemove={(id, confirm) => tryOn && designs.delete(id, tryOn, confirm)}
           selected={selected !== undefined}
           onDelete={wide ? deleteSelected : undefined}
         />

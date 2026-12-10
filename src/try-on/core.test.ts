@@ -41,7 +41,8 @@ function recordingRenderer() {
     setBodyPart: ({ id, side }) => calls.push(['setBodyPart', id, side]),
     setBackground: (hex) => calls.push(['setBackground', hex]),
     setSkybox: (id) => calls.push(['setSkybox', id]),
-    addDecal: (id, { id: designId }) => calls.push(['addDecal', id, designId]),
+    addDecal: (id, { id: designId, ink }) => calls.push(['addDecal', id, designId, ...(ink === 'white' ? [ink] : [])]),
+    setDecalDesign: (id, { id: designId, ink }) => calls.push(['setDecalDesign', id, designId, ink]),
     select: (id) => calls.push(['select', id]),
     grab: (id, at) => calls.push(['grab', id, at]),
     moveDecal: (id, anchor) => calls.push(['moveDecal', id, anchor]),
@@ -506,5 +507,44 @@ test('Flip, Opacity and Ink colour set before ready follow their Decal, and a De
     ['flipDecal', kept, { x: false, y: true }],
     ['setDecalOpacity', kept, 0.5],
     ['setInkColor', kept, '#ff0000'],
+  ])
+})
+
+test('replacing a Design swaps it under each of its Decals, which keep their Transform, Flips, Opacity and Ink colour', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  core.ready(renderer)
+  const a = core.addDecal(design('rose'))!
+  const other = core.addDecal(design('feet'))!
+  const b = core.addDecal(design('rose'))!
+  core.transformDecal(a, { scale: 2, angle: 1 })
+  core.flipDecal(a, 'x')
+  core.setDecalOpacity(a, 0.4)
+  core.setInkColor(a, '#ff0000')
+  const before = core.getSnapshot().decals
+  calls.length = 0
+
+  core.replaceDesign({ id: 'rose', image: {} as ImageBitmap, ink: 'white' })
+
+  expect(core.getSnapshot().decals).toEqual(before)
+  expect(calls).toEqual([
+    ['setDecalDesign', a, 'rose', 'white'],
+    ['setDecalDesign', b, 'rose', 'white'],
+  ])
+  expect(calls.flat()).not.toContain(other)
+})
+
+test('a Design replaced before ready is the one its Decals are placed with, in their place in the queue', () => {
+  const core = createCore(start)
+  const { renderer, calls } = recordingRenderer()
+  const a = core.addDecal(design('rose'))!
+  core.flipDecal(a, 'y')
+
+  core.replaceDesign({ id: 'rose', image: {} as ImageBitmap, ink: 'white' })
+  core.ready(renderer)
+
+  expect(calls).toEqual([
+    ['addDecal', a, 'rose', 'white'],
+    ['flipDecal', a, { x: false, y: true }],
   ])
 })

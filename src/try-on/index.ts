@@ -172,6 +172,8 @@ export interface TryOn {
   setInkColor(id: string, hex: string | null): void
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
+  /** Every Decal of `design.id` takes its new image and Ink, and keeps its place on the Body, Transform, Flips, Opacity and Ink colour. */
+  replaceDesign(design: Design): void
   setGestureLock(on: boolean): void
   /** The view as a 4:5 portrait PNG on the Background; rejects until `ready`. */
   print(): Promise<Blob>
@@ -315,6 +317,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skin
     setInkColor: core.setInkColor,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
+    replaceDesign: core.replaceDesign,
     setGestureLock: core.setGestureLock,
     print: core.print,
     dispose() {
