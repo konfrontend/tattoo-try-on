@@ -174,10 +174,22 @@ export function createDesigns({ demoSet = DEMO_SET, decode = decodeFile, store =
   }
   update()
 
+  /** A record from an older shape, or a damaged one, is dropped so it cannot stop the rest from being read back. */
+  function readable(design: StoredDesign) {
+    const ok =
+      typeof design.id === 'string' &&
+      typeof design.name === 'string' &&
+      design.blob instanceof Blob &&
+      (design.ink === 'black' || design.ink === 'white') &&
+      Number.isFinite(design.order)
+    if (!ok) store.delete(design.id).catch(console.warn)
+    return ok
+  }
+
   /** Settles once the User set kept on the device is read back; a browser that cannot read it starts with an empty one. */
   const restored = store.list().then(
     (stored) => {
-      for (const design of stored.sort((a, b) => a.order - b.order)) {
+      for (const design of stored.filter(readable).sort((a, b) => a.order - b.order)) {
         userSet.push({ stored: design, image: null, src: URL.createObjectURL(design.blob) })
         nextOrder = Math.max(nextOrder, design.order + 1)
       }

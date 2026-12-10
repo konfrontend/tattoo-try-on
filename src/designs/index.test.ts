@@ -366,6 +366,20 @@ test('a Design the browser refuses to store still works for the visit', async ()
   expect(userSetOf(designs)).toEqual(['skull'])
 })
 
+test('a stored record it cannot read is skipped and dropped, and the rest of the User set is read back', async () => {
+  const store = memoryStore()
+  await designsWith({ store }).add(await pngs('rose'))
+  await store.put({ id: 'user-7', name: 'old', image: new Blob(), ink: 'black', order: 7 } as unknown as StoredDesign)
+
+  const later = designsWith({ store })
+  await later.restored
+
+  expect(userSetOf(later)).toEqual(['rose'])
+  expect(await later.add(await pngs('heart'))).toEqual({ refused: [], skipped: 0 })
+  expect(userSetOf(later)).toEqual(['rose', 'heart'])
+  expect((await store.list()).map(({ name }) => name)).toEqual(['rose', 'heart'])
+})
+
 test('a browser that cannot read the store starts with an empty User set', async () => {
   const designs = designsWith({ store: { ...memoryStore(), list: () => Promise.reject(new Error('no IndexedDB')) } })
   await designs.restored
