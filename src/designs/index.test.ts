@@ -4,7 +4,7 @@ import jpg from './fixtures/design.jpg?inline'
 import png from './fixtures/design.png?inline'
 import webp from './fixtures/design.webp?inline'
 
-const catalogue = [{ id: 'feet', src: 'feet.png', ink: 'black' as const }]
+const demoSet = [{ id: 'feet', src: 'feet.png', ink: 'black' as const }]
 
 const fixtures: Record<string, string> = { 'design.png': png, 'design.webp': webp, 'design.jpg': jpg }
 
@@ -17,11 +17,31 @@ function decodeTo(src: string) {
   return async () => ({ image: { close() {} } as ImageBitmap, src, ink: 'black' as const })
 }
 
+test('the Demo set is the three final Designs, each with black Ink', () => {
+  const designs = createDesigns()
+
+  expect(designs.getSnapshot().tiles.map(({ id, ink, upload }) => [id, ink, upload])).toEqual([
+    ['asturias-horses', 'black', false],
+    ['ornaments', 'black', false],
+    ['spain-asturia', 'black', false],
+  ])
+})
+
+test('a Demo set Design cannot be removed', async () => {
+  const designs = createDesigns()
+  const { tryOn, removed } = tryOnWith(['ornaments'])
+
+  await designs.remove('ornaments', tryOn, async () => true)
+
+  expect(removed).toEqual([])
+  expect(designs.getSnapshot().tiles.map(({ id }) => id)).toContain('ornaments')
+})
+
 test.each([
   ['design.png', 'image/png'],
   ['design.webp', 'image/webp'],
-])('lists an uploaded %s before the Catalogue', async (name, type) => {
-  const designs = createDesigns({ catalogue, decode: decodeTo('blob:upload') })
+])('lists an uploaded %s before the Demo set', async (name, type) => {
+  const designs = createDesigns({ demoSet, decode: decodeTo('blob:upload') })
 
   expect(await designs.upload(await fixture(name, type))).toBeNull()
 
@@ -33,7 +53,7 @@ test.each([
 
 test('refuses a JPEG without decoding it, even when it claims to be a PNG', async () => {
   let decoded = 0
-  const designs = createDesigns({ catalogue, decode: async () => (decoded++, decodeTo('blob:upload')()) })
+  const designs = createDesigns({ demoSet, decode: async () => (decoded++, decodeTo('blob:upload')()) })
 
   expect(await designs.upload(await fixture('design.jpg', 'image/jpeg'))).toBe('type')
   expect(await designs.upload(await fixture('design.jpg', 'image/png'))).toBe('type')
@@ -44,7 +64,7 @@ test('refuses a JPEG without decoding it, even when it claims to be a PNG', asyn
 
 test('refuses a PNG over 20 MB without decoding it', async () => {
   let decoded = 0
-  const designs = createDesigns({ catalogue, decode: async () => (decoded++, decodeTo('blob:upload')()) })
+  const designs = createDesigns({ demoSet, decode: async () => (decoded++, decodeTo('blob:upload')()) })
   const png = await fixture('design.png', 'image/png')
   const padding = new Uint8Array(20 * 1024 * 1024 + 1 - png.size)
 
@@ -55,7 +75,7 @@ test('refuses a PNG over 20 MB without decoding it', async () => {
 
 test('refuses a PNG that fails to decode', async () => {
   const designs = createDesigns({
-    catalogue,
+    demoSet,
     decode: async () => {
       throw new Error('broken')
     },
@@ -66,9 +86,9 @@ test('refuses a PNG that fails to decode', async () => {
   expect(designs.getSnapshot().tiles.filter(({ upload }) => upload)).toEqual([])
 })
 
-test('lists uploads newest first, then the Catalogue', async () => {
+test('lists uploads newest first, then the Demo set', async () => {
   let n = 0
-  const designs = createDesigns({ catalogue, decode: async () => decodeTo(`blob:${++n}`)() })
+  const designs = createDesigns({ demoSet, decode: async () => decodeTo(`blob:${++n}`)() })
   const png = await fixture('design.png', 'image/png')
 
   for (let i = 0; i < 3; i++) await designs.upload(png)
@@ -78,7 +98,7 @@ test('lists uploads newest first, then the Catalogue', async () => {
 
 test('is full at 5 uploads and ignores a sixth, evicting nothing', async () => {
   let n = 0
-  const designs = createDesigns({ catalogue, decode: async () => decodeTo(`blob:${++n}`)() })
+  const designs = createDesigns({ demoSet, decode: async () => decodeTo(`blob:${++n}`)() })
   const png = await fixture('design.png', 'image/png')
 
   for (let i = 0; i < 4; i++) await designs.upload(png)
@@ -103,7 +123,7 @@ function tryOnWith(designIds: string[]) {
 
 async function fiveUploads() {
   let n = 0
-  const designs = createDesigns({ catalogue, decode: async () => decodeTo(`blob:${++n}`)() })
+  const designs = createDesigns({ demoSet, decode: async () => decodeTo(`blob:${++n}`)() })
   const png = await fixture('design.png', 'image/png')
   for (let i = 0; i < 5; i++) await designs.upload(png)
   const [newest] = designs.getSnapshot().tiles
