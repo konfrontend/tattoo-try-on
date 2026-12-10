@@ -1,8 +1,7 @@
 import type { Decal, Design, Ink, TryOn } from '../try-on'
-import abstractWhite from './catalogue/abstract-white.png'
-import abstract from './catalogue/abstract.png'
-import feet from './catalogue/feet.png'
-import spirals from './catalogue/spirals.png'
+import asturiasHorses from './catalogue/Asturias horses.png'
+import ornaments from './catalogue/Ornaments.png'
+import spainAsturia from './catalogue/Spain Asturia.png'
 
 
 export interface DesignTile {
@@ -12,12 +11,11 @@ export interface DesignTile {
   ink: Ink
 }
 
-/** The Catalogue's Designs in the order the strip shows them. */
-const CATALOGUE: DesignTile[] = [
-  { id: 'feet', src: feet, ink: 'black' },
-  { id: 'abstract', src: abstract, ink: 'black' },
-  { id: 'spirals', src: spirals, ink: 'black' },
-  { id: 'abstract-white', src: abstractWhite, ink: 'white' },
+/** In strip order. Ids are kebab-case, as tile names are read from them. */
+const DEMO_SET: DesignTile[] = [
+  { id: 'asturias-horses', src: asturiasHorses, ink: 'black' },
+  { id: 'ornaments', src: ornaments, ink: 'black' },
+  { id: 'spain-asturia', src: spainAsturia, ink: 'black' },
 ]
 
 /** An upload decoded for placing. */
@@ -29,7 +27,7 @@ export interface Decoded {
 }
 
 export interface DesignsOptions {
-  catalogue?: DesignTile[]
+  demoSet?: DesignTile[]
   decode?: (file: Blob) => Promise<Decoded>
 }
 
@@ -37,7 +35,7 @@ export interface DesignsOptions {
 export type Refusal = 'type' | 'size' | 'decode'
 
 export interface DesignsSnapshot {
-  /** In strip order: uploads newest first, then the Catalogue. */
+  /** In strip order: uploads newest first, then the Demo set. */
   tiles: (DesignTile & { upload: boolean })[]
   /** No room for another upload; nothing is evicted to make room. */
   full: boolean
@@ -97,8 +95,8 @@ async function fetchDesign(src: string) {
   return createImageBitmap(await response.blob())
 }
 
-/** The Catalogue and the user's uploads, which stay in memory on the device. */
-export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: DesignsOptions = {}) {
+/** The Demo set and the user's uploads, which stay in memory on the device. */
+export function createDesigns({ demoSet = DEMO_SET, decode = decodeUpload }: DesignsOptions = {}) {
   const listeners = new Set<() => void>()
   /** Newest first. */
   const uploads: (DesignTile & Decoded)[] = []
@@ -106,12 +104,12 @@ export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: 
   let decoding = 0
   let nextId = 1
   let snapshot!: DesignsSnapshot
-  /** One decode per Design in the Catalogue, the first time it is placed. */
+  /** One decode per Design in the Demo set, the first time it is placed. */
   const fetched = new Map<string, Promise<Design>>()
 
   function update() {
     snapshot = {
-      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...catalogue.map((tile) => ({ ...tile, upload: false }))],
+      tiles: [...uploads.map(({ id, src, ink }) => ({ id, src, ink, upload: true })), ...demoSet.map((tile) => ({ ...tile, upload: false }))],
       full: uploads.length + decoding >= MAX_UPLOADS,
     }
     listeners.forEach((listener) => listener())
@@ -148,6 +146,7 @@ export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: 
       tryOn: Pick<TryOn, 'removeDecalsOf'> & { getSnapshot(): { decals: Pick<Decal, 'designId'>[] } },
       confirm: () => Promise<boolean>,
     ) {
+      if (!uploads.some((upload) => upload.id === id)) return
       if (tryOn.getSnapshot().decals.some(({ designId }) => designId === id)) {
         if (!(await confirm())) return
         tryOn.removeDecalsOf(id)
@@ -164,7 +163,7 @@ export function createDesigns({ catalogue = CATALOGUE, decode = decodeUpload }: 
       if (upload) return Promise.resolve({ id, image: upload.image, ink: upload.ink })
       let design = fetched.get(id)
       if (!design) {
-        const { src, ink } = catalogue.find((tile) => tile.id === id)!
+        const { src, ink } = demoSet.find((tile) => tile.id === id)!
         design = fetchDesign(src).then((image) => ({ id, image, ink }))
         // Picking it again retries.
         design.catch(() => fetched.delete(id))

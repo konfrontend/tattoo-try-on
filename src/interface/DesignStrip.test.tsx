@@ -6,7 +6,7 @@ import { DesignStrip } from './DesignStrip'
 const DESIGNS: DesignsSnapshot = {
   tiles: [
     { id: 'my-rose', src: 'my-rose.png', ink: 'black', upload: true },
-    { id: 'feet', src: 'feet.png', ink: 'black', upload: false },
+    { id: 'ornaments', src: 'ornaments.png', ink: 'black', upload: false },
   ],
   full: false,
 }
@@ -19,20 +19,20 @@ test('a Design Tile is a plain button that adds its Design and never reports a p
   const onDesign = vi.fn()
   strip({ onDesign })
 
-  for (const name of ['feet', 'your my rose', 'upload a design']) {
+  for (const name of ['ornaments', 'your my rose', 'upload a design']) {
     const tile = screen.getByRole('button', { name })
     fireEvent.click(tile)
     expect(tile.hasAttribute('aria-pressed')).toBe(false)
     expect(tile.hasAttribute('aria-checked')).toBe(false)
   }
-  expect(onDesign.mock.calls).toEqual([['feet'], ['my-rose']])
+  expect(onDesign.mock.calls).toEqual([['ornaments'], ['my-rose']])
 })
 
 test('a Design Tile cannot be used while no Decal can be added', () => {
   const onDesign = vi.fn()
   strip({ full: true, onDesign })
 
-  const tile = screen.getByRole<HTMLButtonElement>('button', { name: 'feet' })
+  const tile = screen.getByRole<HTMLButtonElement>('button', { name: 'ornaments' })
   fireEvent.click(tile)
 
   expect(tile.disabled).toBe(true)
@@ -51,6 +51,13 @@ test('removing an upload asks first, with plain buttons, and answers with the on
 
   fireEvent.click(remove)
   await vi.waitFor(() => expect(answers).toEqual([true]))
+})
+
+test('a Demo set Design has no remove control', () => {
+  strip()
+
+  expect(screen.queryByRole('button', { name: 'remove ornaments' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'remove your my rose' })).toBeTruthy()
 })
 
 test('Delete is offered only with a Selected Decal, and deletes it', () => {
