@@ -81,7 +81,7 @@ test('deleting a User set Design asks first, with plain buttons, and answers wit
   await loaded({ onRemove: async (_, confirm) => void answers.push(await confirm()) })
 
   fireEvent.click(screen.getByRole('button', { name: 'remove your my rose' }))
-  await screen.findByRole('alertdialog', { name: 'remove upload' })
+  await screen.findByRole('alertdialog', { name: 'remove design' })
   const remove = screen.getByRole('button', { name: 'remove' })
 
   expect(remove.hasAttribute('aria-pressed')).toBe(false)
@@ -214,6 +214,12 @@ test('"add" is the first tile in "yours" only, and is disabled while the User se
 
   openTab('demo')
   expect(screen.queryByRole('button', { name: 'add designs' })).toBeNull()
+})
+
+test('a full User set says to remove a Design first', async () => {
+  await loaded({ designs: { ...DESIGNS, full: true } })
+
+  expect(screen.getByRole('status').textContent).toBe('10 designs: remove one first')
 })
 
 test('an empty "yours" says that images stay on the device', async () => {
