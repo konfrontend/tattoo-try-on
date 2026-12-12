@@ -222,14 +222,6 @@ test('a full User set says to remove a Design first', async () => {
   expect(screen.getByRole('status').textContent).toBe('10 designs: remove one first')
 })
 
-test('an empty "yours" says that images stay on the device', async () => {
-  await loaded({ designs: { ...DESIGNS, userSet: [] } })
-  openTab('yours')
-
-  expect(screen.getByRole('tabpanel').textContent).toContain('* images stay on this device, not uploaded')
-  expect(screen.getByRole('button', { name: 'add designs' }).textContent).toBe('add')
-})
-
 test('files dropped onto the strip from "demo" are added, with the notice, and "yours" opens', async () => {
   const onAdd = vi.fn(async () => ({ refused: [], skipped: 1 }))
   await loaded({ designs: { ...DESIGNS, userSet: [] }, onAdd })

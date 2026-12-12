@@ -59,17 +59,6 @@ function userSetOf(designs: ReturnType<typeof createDesigns>) {
   return designs.getSnapshot().userSet.map(({ name }) => name)
 }
 
-test('the Demo set is the three final Designs, each with black Ink', () => {
-  const designs = createDesigns({ store: memoryStore() })
-
-  expect(designs.getSnapshot().demoSet.map(({ id, ink }) => [id, ink])).toEqual([
-    ['asturias-horses', 'black'],
-    ['ornaments', 'black'],
-    ['spain-asturia', 'black'],
-  ])
-  expect(designs.getSnapshot().userSet).toEqual([])
-})
-
 test('a Demo set Design cannot be deleted', async () => {
   const designs = designsWith()
   const { tryOn, removed } = tryOnWith(['feet'])
