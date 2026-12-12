@@ -47,7 +47,7 @@ Versions follow [Semantic Versioning](https://semver.org), read for an app: majo
 
 ## Run it locally
 
-`pnpm install && pnpm dev`, then open the address Vite prints (HTTPS with a self-signed certificate; set `NO_HTTPS=1` for plain HTTP).
+`pnpm install && pnpm dev`, then open the address Vite prints. To open it from a phone on the same network, run `pnpm dev:https` instead (HTTPS with a self-signed certificate, so the browser asks you to accept it).
 
 ## Licence
 

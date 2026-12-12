@@ -4,20 +4,20 @@
     {
       "name": "try-on",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev", "--port", "5173", "--strictPort"],
+      "runtimeArgs": ["dev:https", "--port", "5173", "--strictPort"],
       "port": 5173,
       "url": "https://localhost:5173"
     },
     {
       "name": "try-on-http",
-      "runtimeExecutable": "env",
-      "runtimeArgs": ["NO_HTTPS=1", "pnpm", "dev", "--port", "5174", "--strictPort"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev", "--port", "5174", "--strictPort"],
       "port": 5174
     },
     {
       "name": "try-on-build",
-      "runtimeExecutable": "env",
-      "runtimeArgs": ["NO_HTTPS=1", "pnpm", "preview", "--port", "4173", "--strictPort"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["preview", "--port", "4173", "--strictPort"],
       "port": 4173
     }
   ]
