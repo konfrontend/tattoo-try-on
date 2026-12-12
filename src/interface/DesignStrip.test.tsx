@@ -253,3 +253,15 @@ test('"yours" opens even when every file dropped is refused', async () => {
   expect((await screen.findByRole('status')).textContent).toBe('photo.jpg: png or webp only')
   expect(openTabName()).toBe('yours')
 })
+
+test('the "?" panel links to the artist of the Demo set on "demo" only', async () => {
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'about these designs' }))
+  const panel = screen.getByRole('dialog', { name: 'about these designs' })
+
+  expect(panel.querySelector('a')).toBeNull()
+
+  openTab('demo')
+
+  expect(panel.querySelector('a')).toBeTruthy()
+})

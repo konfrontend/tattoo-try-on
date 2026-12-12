@@ -5,6 +5,7 @@ import { MAX_EDGE, MAX_MEGABYTES, MAX_USER_SET } from '../designs'
 import type { AddResult, DesignsSnapshot, Refusal } from '../designs'
 import { DeleteTag } from './DeleteTag'
 import { Tabs } from './Tabs'
+import { ToolPopover } from './ToolPopover'
 import { useWide } from './useWide'
 
 const REFUSALS: Record<Refusal, string> = {
@@ -55,6 +56,7 @@ function useConfirm() {
 /**
  * The Demo set and the User set as two tabs, the User set's led by the tile that adds to it: a row along the bottom, two columns beside the canvas when wide.
  * Files dropped onto the strip or onto `dropOn` are added too.
+ * The "?" panel credits the Demo set, or says the User set stays on the device, by the open tab: it is at the foot when wide, beside the tabs otherwise.
  * Delete, for the Selected Decal, is at the foot when `onDelete` is given.
  * Black ink lies on white paper and white ink on black, so both show.
  */
@@ -156,6 +158,21 @@ export function DesignStrip({
     yours: userSet,
   }
 
+  const about = (
+    <ToolPopover label="?" name="about these designs" glyph side="top" align="start">
+      {shown === 'demo' ? (
+        <p>
+          demo catalogue by{' '}
+          <a href="https://nataliiamusikhina.com" target="_blank" rel="noopener noreferrer" className="underline">
+            Nataliia Musikhina
+          </a>
+        </p>
+      ) : (
+        <p>images stay on this device, not uploaded</p>
+      )}
+    </ToolPopover>
+  )
+
   return (
     <div
       className="relative isolate flex min-h-0 min-w-0 flex-col border-t-line border-black wide:border-t-0 wide:border-l-line"
@@ -166,8 +183,9 @@ export function DesignStrip({
       <div className="grain absolute inset-0 -z-10" />
       {/* In a row the tabs stand first and scroll away with the tiles; in two columns they stay at the top. */}
       <div className="flex min-h-0 flex-1 overflow-x-auto [scrollbar-width:none] wide:flex-col wide:overflow-x-visible">
-        <div className="flex flex-none items-center pl-edge wide:px-edge wide:pt-gap">
+        <div className="flex flex-none items-center gap-gap pl-edge wide:px-edge wide:pt-gap">
           <Tabs label="design sets" tabs={DESIGN_SETS} open={shown} onOpen={setOpen} vertical={!wide} tabId={tabId} panelId={panelId} />
+          {!wide && about}
         </div>
         {DESIGN_SETS.map((set) => {
           const yours = set === 'yours'
@@ -182,17 +200,9 @@ export function DesignStrip({
               className="flex min-h-0 flex-1 gap-gap p-edge [scrollbar-width:none] max-wide:py-[calc(2*var(--inset))] max-wide:pl-gap max-wide:[--tile:72px] wide:grid wide:grid-cols-2 wide:content-start wide:overflow-auto wide:pt-gap"
             >
               {yours && (
-                <>
-                  <button aria-label="add designs" disabled={userSetFull} className="sl-tile" onClick={() => input.current?.click()}>
-                    <span className="sl-label">add</span>
-                  </button>
-                  {!userSet.length && (
-                    // Raised paper, so the hint reads on the grain.
-                    <p className="max-w-[22ch] flex-none self-center border-line border-black bg-white px-[calc(2*var(--inset))] py-inset shadow-(--shadow-raised) wide:col-span-2 wide:self-start">
-                      * images stay on this device, not uploaded
-                    </p>
-                  )}
-                </>
+                <button aria-label="add designs" disabled={userSetFull} className="sl-tile" onClick={() => input.current?.click()}>
+                  <span className="sl-label">add</span>
+                </button>
               )}
               {tiles[set].map(({ id, name, src, ink }) => (
                 <div key={id} className="relative flex-none">
@@ -247,12 +257,15 @@ export function DesignStrip({
           setNotice(refused && REFUSALS[refused])
         }}
       />
-      {onDelete && (
-        // Hidden, it keeps its place, so the canvas keeps its size.
-        <div className="flex px-edge pb-edge wide:justify-end">
-          <button aria-label="delete the selected design" className="sl-button" style={{ visibility: selected ? undefined : 'hidden' }} onClick={onDelete}>
-            delete
-          </button>
+      {(wide || onDelete) && (
+        <div className="flex justify-between px-edge pb-edge">
+          {wide && about}
+          {onDelete && (
+            // Hidden, it keeps its place, so the canvas keeps its size.
+            <button aria-label="delete the selected design" className="sl-button" style={{ visibility: selected ? undefined : 'hidden' }} onClick={onDelete}>
+              delete
+            </button>
+          )}
         </div>
       )}
       {message && (

@@ -3,7 +3,7 @@ import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { bodySet, paperDoll } from '../body-set'
 import { skyboxes } from '../skyboxes'
-import { AboutPopover } from './AboutPopover'
+import { SourceLink } from './SourceLink'
 import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
@@ -151,7 +151,7 @@ export function App() {
             <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
               <span className="sl-label">print</span>
             </button>
-            <AboutPopover />
+            <SourceLink />
           </div>
           <div role="toolbar" aria-label="scene" className={`sl-strip absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
             <ToolPopover
