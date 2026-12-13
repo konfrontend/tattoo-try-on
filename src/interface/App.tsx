@@ -21,7 +21,8 @@ import { SkinPanel } from './SkinPanel'
 import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
 import { SelectionBox } from './SelectionBox'
-import { readStart } from './start'
+import { readStart, writeStart } from './start'
+import type { Start } from './start'
 import { useTryOn } from './useTryOn'
 import { useWide } from './useWide'
 import './look.css'
@@ -38,8 +39,15 @@ const START = readStart(
   location.search,
   bodySet,
   skyboxes.map((skybox) => skybox.id),
-  { bodyType: 'female-regular', skybox: null, accent: 'teal-blue' },
+  { bodyType: 'female-medium', skybox: null, accent: 'teal-blue' },
 )
+
+/** Replaces the history entry, so Back leaves the page instead of stepping through picks. */
+function syncAddress(picked: Partial<Start>) {
+  const url = new URL(location.href)
+  url.search = writeStart(url.search, picked, bodySet)
+  history.replaceState(history.state, '', url)
+}
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
@@ -147,7 +155,13 @@ export function App() {
             )}
           </div>
           <div role="toolbar" aria-label="page" className={`sl-strip absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
-            <AccentSelect accent={accent} onAccent={setAccent} />
+            <AccentSelect
+              accent={accent}
+              onAccent={(next) => {
+                setAccent(next)
+                syncAddress({ accent: next })
+              }}
+            />
             <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
               <span className="sl-label">print</span>
             </button>
@@ -166,7 +180,10 @@ export function App() {
               <BackgroundPanel
                 skyboxes={skyboxes}
                 skybox={snapshot.nextSkybox ?? snapshot.skybox}
-                onSkybox={(id) => tryOn?.setSkybox(id)}
+                onSkybox={(id) => {
+                  tryOn?.setSkybox(id)
+                  syncAddress({ skybox: id })
+                }}
                 color={background}
                 onColor={(next) => {
                   setBackground(next)
@@ -202,7 +219,14 @@ export function App() {
               side="top"
               align="start"
             >
-              <BodyPanel bodyTypes={bodySet.bodyTypes} bodyType={snapshot.nextBodyType ?? snapshot.bodyType} onBodyType={(id) => tryOn?.setBodyType(id)} />
+              <BodyPanel
+                bodyTypes={bodySet.bodyTypes}
+                bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+                onBodyType={(id) => {
+                  tryOn?.setBodyType(id)
+                  syncAddress({ bodyType: id })
+                }}
+              />
             </ToolPopover>
             <PartPopover
               paperDoll={paperDoll}

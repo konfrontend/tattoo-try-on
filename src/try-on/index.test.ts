@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { createTryOn } from '.'
 import type { BodySet } from '.'
 
-const bodySet: BodySet = { quads: 'quads.bin', joints: [], bodyTypes: [{ id: 'female', sex: 'female', build: 'regular', mesh: 'female.bin' }], bodyParts: [] }
+const bodySet: BodySet = { quads: 'quads.bin', joints: [], bodyTypes: [{ id: 'female', sex: 'female', build: 'medium', mesh: 'female.bin' }], bodyParts: [] }
 
 test('reports unsupported when the browser can render neither WebGPU nor WebGL2', async () => {
   const noContext = { getContext: () => null }

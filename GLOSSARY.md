@@ -41,8 +41,8 @@ One of a fixed set of Body shapes that the user picks from: female or male, each
 _Avoid_: Size, avatar preset, doll type
 
 **Build**:
-How heavy a Body type is: slim, regular or stout. Every Build comes in female and male.
-_Avoid_: Weight, size, fat
+How heavy a Body type is: light, medium or heavy. Every Build comes in female and male.
+_Avoid_: Size, fat
 
 **Skin tone**:
 The skin colour of the Body, which the user picks freely or from a fixed set of presets. Its range runs past real skin to pure white and pure black, so the skin can be matched to a part of a Design meant to show bare skin.

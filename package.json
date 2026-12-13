@@ -4,7 +4,7 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
-  "description": "Tattoo try-on: preview tattoo designs on a 3D body in the browser.",
+  "description": "A WebGPU app for applying and manipulating textures on a 3D surface.",
   "scripts": {
     "dev": "vite",
     "dev:https": "HTTPS=1 vite",

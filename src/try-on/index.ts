@@ -4,7 +4,7 @@ import type { Point, Transform } from './core'
 import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
-export const BUILDS = ['slim', 'regular', 'stout'] as const
+export const BUILDS = ['light', 'medium', 'heavy'] as const
 export type Build = (typeof BUILDS)[number]
 
 export interface BodyType {

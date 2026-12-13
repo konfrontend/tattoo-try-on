@@ -20,10 +20,10 @@ const STEP = 0.0001
 const RACES = ['african', 'asian', 'caucasian']
 
 /**
- * MakeHuman's heaviest body reads as only a little heavier than its average one, so stout adds its fat targets
+ * MakeHuman's heaviest body reads as only a little heavier than its average one, so heavy adds its fat targets
  * for the belly, hips, limbs and head. Every weight stays within the range its target was sculpted for.
  */
-const STOUT_FAT: Record<string, number> = {
+const HEAVY_FAT: Record<string, number> = {
   'stomach/stomach-tone-decr': 1,
   'torso/measure-waist-circ-incr': 1,
   'torso/measure-hips-circ-incr': 0.5,
@@ -42,9 +42,9 @@ const STOUT_FAT: Record<string, number> = {
 
 /** The universal young target of each Build, at average muscle, and the detail targets added to it. */
 const BUILDS: Record<string, { macro: string; details: Record<string, number> }> = {
-  slim: { macro: 'minweight', details: {} },
-  regular: { macro: 'averageweight', details: {} },
-  stout: { macro: 'maxweight', details: STOUT_FAT },
+  light: { macro: 'minweight', details: {} },
+  medium: { macro: 'averageweight', details: {} },
+  heavy: { macro: 'maxweight', details: HEAVY_FAT },
 }
 
 /** Target paths under MPFB2's `targets/`, without the extension, and their weights. */
