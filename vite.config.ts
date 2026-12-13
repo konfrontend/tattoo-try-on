@@ -3,10 +3,10 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-// HTTPS with a self-signed certificate: WebGPU needs a secure context, and the phone reaches the dev server over the LAN.
-// NO_HTTPS=1 serves plain HTTP for desktop checks on localhost.
+// Plain HTTP is enough on localhost, which is a secure context. HTTPS=1 serves HTTPS with a self-signed certificate
+// for the phone: it reaches the dev server over the LAN, where WebGPU needs HTTPS to get a secure context.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), ...(process.env.NO_HTTPS ? [] : [basicSsl()])],
+  plugins: [react(), tailwindcss(), ...(process.env.HTTPS ? [basicSsl()] : [])],
   server: { host: true },
   test: {
     // A `.test.tsx` file renders components, so it runs in a DOM; a `.test.ts` file is logic and runs in Node.

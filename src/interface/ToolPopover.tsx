@@ -1,6 +1,8 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
+import { Toolbar } from '@base-ui/react/toolbar'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
+import { useInStrip } from './Strip'
 
 /** Sleeve's `gap`, in px: how far a panel stands from its button. */
 const APART = 12
@@ -33,14 +35,14 @@ export interface PopoverProps {
   children: ReactNode
 }
 
-/** A button of a Strip and the panel that opens from it. The panel holds `children` as they are: a Sleeve popover body, or a Radio list that fills it. */
+/** A button and the panel that opens from it; in a Strip the button is one of its tools. The panel holds `children` as they are: a Sleeve popover body, or a Radio list that fills it. */
 export function Popover({ label, name, glyph, side, align = 'end', flush, disabled, open, onOpenChange, className = '', children }: PopoverProps) {
   const triggerId = useId()
+  const inStrip = useInStrip()
+  const trigger = { id: triggerId, disabled, 'aria-label': name, title: name, className: `sl-button ${glyph ? 'sl-glyph' : ''}`, children: label }
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
-      <BasePopover.Trigger id={triggerId} disabled={disabled} aria-label={name} title={name} className={`sl-button ${glyph ? 'sl-glyph' : ''}`}>
-        {label}
-      </BasePopover.Trigger>
+      {inStrip ? <Toolbar.Button render={<BasePopover.Trigger />} {...trigger} /> : <BasePopover.Trigger {...trigger} />}
       <BasePopover.Portal>
         <BasePopover.Positioner side={side} align={align} {...(flush ? FLUSH : STANDING)}>
           <BasePopover.Popup aria-labelledby={triggerId} className={`sl-popover max-h-(--available-height) max-w-(--available-width) outline-none ${className}`}>

@@ -4,7 +4,7 @@ import type { Point, Transform } from './core'
 import type { Anchor, Box } from './decals'
 import type { View } from './view'
 
-export const BUILDS = ['slim', 'regular', 'stout'] as const
+export const BUILDS = ['light', 'medium', 'heavy'] as const
 export type Build = (typeof BUILDS)[number]
 
 export interface BodyType {
@@ -73,7 +73,7 @@ export interface TryOnOptions {
   onSelectionBox?: (box: Box | null) => void
   /** An sRGB hex. */
   background: string
-  /** The Skyboxes the customer can pick from; none is fetched until it is picked or is `skybox`. */
+  /** The Skyboxes the user can pick from; none is fetched until it is picked or is `skybox`. */
   skyboxes: Skybox[]
   /** The Skybox to start loading at once, by id; the solid colour shows until it can. */
   skybox?: string | null
@@ -172,6 +172,8 @@ export interface TryOn {
   setInkColor(id: string, hex: string | null): void
   removeDecal(id: string): void
   removeDecalsOf(designId: string): void
+  /** Every Decal of `design.id` takes its new image and Ink, and keeps its place on the Body, Transform, Flips, Opacity and Ink colour. */
+  replaceDesign(design: Design): void
   setGestureLock(on: boolean): void
   /** The view as a 4:5 portrait PNG on the Background; rejects until `ready`. */
   print(): Promise<Blob>
@@ -219,7 +221,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skin
       return body
     }
     const bodyLoading = loadBodyType(core.getSnapshot().bodyType)
-    const created = await createView(canvas, { background, onSelectionBox, input: core })
+    const created = await createView(canvas, { background, onSelectionBox, onDeviceLost: () => core.fail('error'), input: core })
     if (disposed) return created.dispose()
     view = created
     const loaded = await bodyLoading
@@ -315,6 +317,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skin
     setInkColor: core.setInkColor,
     removeDecal: core.removeDecal,
     removeDecalsOf: core.removeDecalsOf,
+    replaceDesign: core.replaceDesign,
     setGestureLock: core.setGestureLock,
     print: core.print,
     dispose() {

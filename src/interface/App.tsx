@@ -1,9 +1,12 @@
+import { Toolbar } from '@base-ui/react/toolbar'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { bodySet, paperDoll } from '../body-set'
 import { skyboxes } from '../skyboxes'
+import { SourceLink } from './SourceLink'
+import { Strip } from './Strip'
 import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
@@ -21,7 +24,8 @@ import { SkinPanel } from './SkinPanel'
 import { SKIN_TONE_SWATCHES } from './skinTone'
 import { ToolPopover } from './ToolPopover'
 import { SelectionBox } from './SelectionBox'
-import { readStart } from './start'
+import { readStart, writeStart } from './start'
+import type { Start } from './start'
 import { useTryOn } from './useTryOn'
 import { useWide } from './useWide'
 import './look.css'
@@ -38,8 +42,15 @@ const START = readStart(
   location.search,
   bodySet,
   skyboxes.map((skybox) => skybox.id),
-  { bodyType: 'female-regular', skybox: null, accent: 'teal-blue' },
+  { bodyType: 'female-medium', skybox: null, accent: 'teal-blue' },
 )
+
+/** Replaces the history entry, so Back leaves the page instead of stepping through picks. */
+function syncAddress(picked: Partial<Start>) {
+  const url = new URL(location.href)
+  url.search = writeStart(url.search, picked, bodySet)
+  history.replaceState(history.state, '', url)
+}
 
 const START_BODY_PART = { id: 'left-forearm', side: 'front' } as const
 
@@ -66,6 +77,7 @@ export function App() {
   const placeSelection = useRef<((box: Box | null) => void) | null>(null)
   /** The Try-on's last selection box. */
   const selectionBox = useRef<Box | null>(null)
+  const canvasFrame = useRef<HTMLDivElement>(null)
   const { ref, snapshot, tryOn } = useTryOn({
     bodySet,
     bodyType: START.bodyType,
@@ -108,6 +120,7 @@ export function App() {
 
   return (
     <>
+      {/* The static shell in index.html repeats the classes of this main, its spine and DesignStrip's outer boxes; change them together. */}
       <main
         hidden={unsupported}
         className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
@@ -115,7 +128,7 @@ export function App() {
         {wide && <div className="grain border-r-line border-black" />}
         {/* The canvas is full-bleed until wide, then framed by the Strips' thickness. */}
         <div className="relative min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
-          <div className="relative size-full overflow-hidden border-black bg-black wide:border-line">
+          <div ref={canvasFrame} className="relative size-full overflow-hidden border-black bg-black wide:border-line">
             <DecalMenu boxRef={selectionBox} onDelete={deleteSelected}>
               <canvas ref={ref} className="block size-full" />
             </DecalMenu>
@@ -144,13 +157,20 @@ export function App() {
               </p>
             )}
           </div>
-          <div role="toolbar" aria-label="page" className={`sl-strip absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
-            <AccentSelect accent={accent} onAccent={setAccent} />
-            <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
+          <Strip label="page" className={`absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
+            <AccentSelect
+              accent={accent}
+              onAccent={(next) => {
+                setAccent(next)
+                syncAddress({ accent: next })
+              }}
+            />
+            <Toolbar.Button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
               <span className="sl-label">print</span>
-            </button>
-          </div>
-          <div role="toolbar" aria-label="scene" className={`sl-strip absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
+            </Toolbar.Button>
+            <SourceLink />
+          </Strip>
+          <Strip label="scene" className={`absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
             <ToolPopover
               label={
                 <>
@@ -163,7 +183,10 @@ export function App() {
               <BackgroundPanel
                 skyboxes={skyboxes}
                 skybox={snapshot.nextSkybox ?? snapshot.skybox}
-                onSkybox={(id) => tryOn?.setSkybox(id)}
+                onSkybox={(id) => {
+                  tryOn?.setSkybox(id)
+                  syncAddress({ skybox: id })
+                }}
                 color={background}
                 onColor={(next) => {
                   setBackground(next)
@@ -171,8 +194,8 @@ export function App() {
                 }}
               />
             </ToolPopover>
-          </div>
-          <div role="toolbar" aria-label="body" className={`sl-strip absolute bottom-0 left-0 ${REACH.up}`}>
+          </Strip>
+          <Strip label="body" className={`absolute bottom-0 left-0 ${REACH.up}`}>
             <ToolPopover
               label={
                 <>
@@ -199,7 +222,14 @@ export function App() {
               side="top"
               align="start"
             >
-              <BodyPanel bodyTypes={bodySet.bodyTypes} bodyType={snapshot.nextBodyType ?? snapshot.bodyType} onBodyType={(id) => tryOn?.setBodyType(id)} />
+              <BodyPanel
+                bodyTypes={bodySet.bodyTypes}
+                bodyType={snapshot.nextBodyType ?? snapshot.bodyType}
+                onBodyType={(id) => {
+                  tryOn?.setBodyType(id)
+                  syncAddress({ bodyType: id })
+                }}
+              />
             </ToolPopover>
             <PartPopover
               paperDoll={paperDoll}
@@ -207,16 +237,11 @@ export function App() {
               onBodyPart={({ id, side }) => tryOn?.setBodyPart(id, side)}
               disabled={!ready}
             />
-          </div>
+          </Strip>
           {selected && (
             <>
               {/* Up from the ink Strip, whose top line is this one's bottom line, and over it, as its hit area reaches up. */}
-              <div
-                role="toolbar"
-                aria-label="selected design"
-                aria-orientation="vertical"
-                className={`sl-strip absolute right-0 bottom-[calc(var(--band)+var(--line))] z-1 ${REACH.left}`}
-              >
+              <Strip label="selected design" vertical className={`absolute right-0 bottom-[calc(var(--band)+var(--line))] z-1 ${REACH.left}`}>
                 <DecalTools
                   flip={selected.flip}
                   onFlip={(axis) => tryOn?.flipDecal(selected.id, axis)}
@@ -224,10 +249,10 @@ export function App() {
                   onGestureLock={(on) => tryOn?.setGestureLock(on)}
                 />
                 <OpacityPopover opacity={selected.opacity} onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)} />
-              </div>
-              <div role="toolbar" aria-label="ink" className={`sl-strip absolute right-0 bottom-0 ${REACH.up}`}>
+              </Strip>
+              <Strip label="ink" className={`absolute right-0 bottom-0 ${REACH.up}`}>
                 <InkPopover
-                  color={selected.inkColor === null ? OWN_INK[shown.tiles.find((tile) => tile.id === selected.designId)?.ink ?? 'black'] : inks[selected.id]}
+                  color={selected.inkColor === null ? OWN_INK[designs.ink(selected.designId) ?? 'black'] : inks[selected.id]}
                   picked={selected.inkColor !== null}
                   onColor={(next) => {
                     setInks((picked) => ({ ...picked, [selected.id]: next }))
@@ -235,7 +260,7 @@ export function App() {
                   }}
                   onReset={() => tryOn?.setInkColor(selected.id, null)}
                 />
-              </div>
+              </Strip>
             </>
           )}
         </div>
@@ -244,8 +269,12 @@ export function App() {
           disabled={!ready}
           full={snapshot.full}
           onDesign={(id) => designs.load(id).then((design) => tryOn?.addDecal(design), console.error)}
-          onUpload={designs.upload}
-          onRemove={(id, confirm) => tryOn && designs.remove(id, tryOn, confirm)}
+          onAdd={designs.add}
+          // Without a Try-on there are no Decals to swap.
+          onReplace={(id, file) => designs.replace(id, file, tryOn ?? { replaceDesign() {} })}
+          onDeleteDesign={(id, confirm) => tryOn && designs.delete(id, tryOn, confirm)}
+          restored={designs.restored}
+          dropOn={canvasFrame}
           selected={selected !== undefined}
           onDelete={wide ? deleteSelected : undefined}
         />

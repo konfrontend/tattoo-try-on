@@ -62,13 +62,21 @@ export interface ViewOptions {
   background: string
   /** The selected Decal's box on the canvas after each draw; null with none selected. */
   onSelectionBox?: (box: Box | null) => void
+  /** The GPU device or WebGL context is lost, so nothing more can be drawn. */
+  onDeviceLost?: () => void
   input: Input
 }
 
-export async function createView(canvas: HTMLCanvasElement, { background: backgroundHex, onSelectionBox, input }: ViewOptions) {
+export async function createView(canvas: HTMLCanvasElement, { background: backgroundHex, onSelectionBox, onDeviceLost, input }: ViewOptions) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true })
   await renderer.init()
-  const resolution = createAdaptiveResolution(renderer, () => draw())
+  // three.js's own handler logs the loss and stops its renders; it is not told of a device destroyed by `dispose`.
+  const logDeviceLost = renderer.onDeviceLost
+  renderer.onDeviceLost = (info) => {
+    logDeviceLost.call(renderer, info)
+    onDeviceLost?.()
+  }
+  const resolution = createAdaptiveResolution(renderer, requestDraw)
 
   const scene = new THREE.Scene()
   const background = new THREE.Color(backgroundHex)
@@ -200,7 +208,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     controls.target.add(panCorrection)
     camera.position.add(panCorrection)
     limitZoomIn()
-    draw()
+    requestDraw()
   })
 
   /** The skin gap moves with every orbit and pan, after OrbitControls has applied its own limit, so this one also pushes the camera out. */
@@ -211,6 +219,8 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
   }
 
   const skyRotation = uniform(new THREE.Matrix3())
+  /** Built for the first Skybox and given each later texture as its value: a new node would compile the background again. */
+  let sky: ReturnType<typeof skyNode> | undefined
 
   /**
    * The Skybox as the camera's direction sees it, but through `SKY_FOV`, not the camera's own narrow view,
@@ -224,7 +234,18 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     return cubeTexture(texture, direction.normalize())
   }
 
+  /** The animation frame a draw is waiting for, or 0. */
+  let requested = 0
+
+  /** Draws on the next animation frame, once for however many changes ask before it. */
+  function requestDraw() {
+    requested ||= requestAnimationFrame(draw)
+  }
+
+  /** Draws now, which a resize needs, as it clears the canvas; a change asks with `requestDraw`. */
   function draw() {
+    cancelAnimationFrame(requested)
+    requested = 0
     camera.updateMatrixWorld()
     skyRotation.value.setFromMatrix4(camera.matrixWorld)
     renderer.setPixelRatio(resolution.pixelRatio())
@@ -262,7 +283,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
   function redrawn<A extends unknown[]>(change: (...args: A) => void) {
     return (...args: A) => {
       change(...args)
-      draw()
+      requestDraw()
     }
   }
 
@@ -313,41 +334,46 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     /** An sRGB hex. */
     setSkinTone(hex: string) {
       skin.color.set(hex)
-      draw()
+      requestDraw()
     },
     setSkinTexture(on: boolean) {
       applySkinTexture(skin, on)
-      draw()
+      requestDraw()
     },
     setBackground(hex: string) {
       background.set(hex)
-      draw()
+      requestDraw()
     },
     /** Shows the Skybox and moves the fill light towards its sky and ground colours; null goes back to the solid colour and its fill. Owns the texture. */
     setSkybox(next: LoadedSkybox | null) {
       skybox?.dispose()
       skybox = next?.texture ?? null
-      scene.backgroundNode = skybox && skyNode(skybox)
+      if (skybox) {
+        sky ??= skyNode(skybox)
+        sky.value = skybox
+      }
+      scene.backgroundNode = skybox && sky!
       fill.color.set(STUDIO_FILL.sky)
       fill.groundColor.set(STUDIO_FILL.ground)
       if (next) {
         fill.color.lerp(next.sky.clone().multiplyScalar(SKYBOX_GAIN), SKYBOX_SHARE)
         fill.groundColor.lerp(next.ground.clone().multiplyScalar(SKYBOX_GAIN), SKYBOX_SHARE)
       }
-      draw()
+      requestDraw()
     },
     /** At the centre of the view, its up along screen up; on top of the Decals before it. */
     addDecal(id: string, design: Design) {
       decals.add(id, design, surface.aim(controls.target), new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion))
-      draw()
+      requestDraw()
     },
     select(id: string | null) {
       decals.select(id)
-      draw()
+      requestDraw()
     },
     grab(id: string, at: Point) {
       surface.grab(id, decals.point(id), at)
     },
+    setDecalDesign: redrawn(decals.setDesign),
     moveDecal: redrawn(decals.move),
     transformDecal: redrawn(decals.transform),
     flipDecal: redrawn(decals.flip),
@@ -356,10 +382,11 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
     removeDecal(id: string) {
       surface.drop(id)
       decals.remove(id)
-      draw()
+      requestDraw()
     },
     print: () => print(renderer, scene, camera),
     dispose() {
+      cancelAnimationFrame(requested)
       move?.stop()
       resolution.dispose()
       for (const [type, listener] of Object.entries(listeners)) canvas.removeEventListener(type, listener as EventListener)
@@ -370,7 +397,7 @@ export async function createView(canvas: HTMLCanvasElement, { background: backgr
       decals.dispose()
       skybox?.dispose()
       skin.dispose()
-      renderer.dispose()
+      renderer.dispose().catch(console.error)
     },
   }
 }

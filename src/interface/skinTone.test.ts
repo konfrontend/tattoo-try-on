@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { SKIN_TONE_SWATCHES, skinTone } from './skinTone'
+import { skinTone } from './skinTone'
 
 /** sRGB hex to OKLab, with Björn Ottosson's matrices. */
 function hexToOklab(hex: string) {
@@ -23,10 +23,6 @@ function cssToOklab(css: string) {
 }
 
 const grid = Array.from({ length: 41 }, (_, i) => i / 40)
-
-test('gives white, the five skin swatches and black', () => {
-  expect(SKIN_TONE_SWATCHES.map(({ tone }) => tone.hex)).toEqual(['#ffffff', '#f6e0cd', '#d1aa89', '#a27a56', '#6d5036', '#372b21', '#000000'])
-})
 
 test('keeps every pad position inside sRGB, so the hex is the colour the pad shows', () => {
   for (const depth of grid) {

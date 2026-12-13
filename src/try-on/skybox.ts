@@ -26,11 +26,36 @@ async function load(url: string) {
   }
 }
 
-/** `SKYBOX_FACES` is in three.js's cube face order. */
-function cube(images: ImageBitmap[]) {
+/**
+ * Counts who holds each image and closes it when the last lets go. Disposing a texture frees its copy on the GPU,
+ * not its images, and successive textures of one reveal share faces.
+ */
+function createHolds() {
+  const holders = new Map<ImageBitmap, number>()
+  return {
+    hold(images: ImageBitmap[]) {
+      for (const image of images) holders.set(image, (holders.get(image) ?? 0) + 1)
+    },
+    release(images: ImageBitmap[]) {
+      for (const image of images) {
+        const left = holders.get(image)! - 1
+        if (left) holders.set(image, left)
+        else {
+          holders.delete(image)
+          image.close()
+        }
+      }
+    },
+  }
+}
+
+/** `SKYBOX_FACES` is in three.js's cube face order. The texture holds its images until it is disposed. */
+function cube(images: ImageBitmap[], { hold, release }: ReturnType<typeof createHolds>) {
   const texture = new THREE.CubeTexture(images)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.needsUpdate = true
+  hold(images)
+  texture.addEventListener('dispose', () => release(images))
   return texture
 }
 
@@ -47,6 +72,7 @@ export async function revealSkybox({ low, faces }: Skybox, show: (skybox: Loaded
   const canvas = new OffscreenCanvas(strip.width, size)
   const context = canvas.getContext('2d', { willReadFrequently: true })!
   context.drawImage(strip, 0, 0)
+  strip.close()
   const sky = new Mean()
   const ground = new Mean()
   SKYBOX_FACES.forEach((face, i) => {
@@ -58,7 +84,11 @@ export async function revealSkybox({ low, faces }: Skybox, show: (skybox: Loaded
     }
   })
   const colours = { sky: sky.color(), ground: ground.color() }
-  show({ texture: cube(small), ...colours })
+  const holds = createHolds()
+  // The reveal holds every image it may still build a texture from, until its last face has loaded or failed.
+  const held = [...small]
+  holds.hold(small)
+  show({ texture: cube(small, holds), ...colours })
 
   // Every face of a cube texture is one size, so the small faces are scaled up to stand beside the full ones.
   let blurred: Promise<ImageBitmap[]> | undefined
@@ -66,12 +96,19 @@ export async function revealSkybox({ low, faces }: Skybox, show: (skybox: Loaded
   const loads = await Promise.allSettled(
     SKYBOX_FACES.map(async (face, i) => {
       const image = await load(faces[face])
-      blurred ??= Promise.all(small.map((each) => createImageBitmap(each, { resizeWidth: image.width, resizeHeight: image.height, resizeQuality: 'high' })))
+      holds.hold([image])
+      held.push(image)
+      blurred ??= Promise.all(small.map((each) => createImageBitmap(each, { resizeWidth: image.width, resizeHeight: image.height, resizeQuality: 'high' }))).then((scaled) => {
+        holds.hold(scaled)
+        held.push(...scaled)
+        return scaled
+      })
       const rest = await blurred
       full[i] = image
-      show({ texture: cube(rest.map((each, j) => full[j] ?? each)), ...colours })
+      show({ texture: cube(rest.map((each, j) => full[j] ?? each), holds), ...colours })
     }),
   )
+  holds.release(held)
   const failed = loads.find((each) => each.status === 'rejected')
   if (failed) throw failed.reason
 }

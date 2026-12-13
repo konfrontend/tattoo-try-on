@@ -1,23 +1,35 @@
 # Tattoo try-on
 
-A customer previews tattoo designs on a 3D body before booking.
+A user previews tattoo designs on a 3D body.
 
 ## Language
 
 **Try-on**:
-The feature where a customer places Designs on a Body and sees how they sit on it.
+The feature where a user places Designs on a Body and sees how they sit on it.
 _Avoid_: AR, preview
 
 **Design**:
-A tattoo image that the customer places on the Body. It comes from the Catalogue or from the customer's own upload.
+A tattoo image from the Catalogue that the user places on the Body.
 _Avoid_: Tattoo, sketch, artwork
 
 **Catalogue**:
-The built-in set of Designs that ships with the Try-on. A customer's uploads are not part of it.
+Every Design the user can place, held in two Design sets: the Demo set and the User set.
 _Avoid_: Available Designs, gallery, library
 
+**Design set**:
+One of the Catalogue's two groups of Designs, which the user looks at one at a time.
+_Avoid_: Pack, collection, folder
+
+**Demo set**:
+The Design set by a tattoo artist that ships with the Try-on. The user cannot add to it or delete from it.
+_Avoid_: Samples, built-in designs
+
+**User set**:
+The Design set of up to 10 Designs that the user takes from their own files. It is kept on their device and never leaves it; the user adds, deletes and replaces its Designs.
+_Avoid_: Uploads, my designs
+
 **Body**:
-A generic 3D model of an adult body that the customer places Designs on. It is never the customer's own body.
+A generic 3D model of an adult body that the user places Designs on. It is never the user's own body.
 _Avoid_: Doll, Avatar, mannequin, model
 
 **Body set**:
@@ -25,23 +37,23 @@ A group of Bodies, one per Body type, that share the same Body parts. Swapping t
 _Avoid_: Doll set, Model pack, rig
 
 **Body type**:
-One of a fixed set of Body shapes that the customer picks from: female or male, each in every Build.
+One of a fixed set of Body shapes that the user picks from: female or male, each in every Build.
 _Avoid_: Size, avatar preset, doll type
 
 **Build**:
-How heavy a Body type is: slim, regular or stout. Every Build comes in female and male.
-_Avoid_: Weight, size, fat
+How heavy a Body type is: light, medium or heavy. Every Build comes in female and male.
+_Avoid_: Size, fat
 
 **Skin tone**:
-The skin colour of the Body, which the customer picks freely or from a fixed set of presets. Its range runs past real skin to pure white and pure black, so the skin can be matched to a part of a Design meant to show bare skin.
+The skin colour of the Body, which the user picks freely or from a fixed set of presets. Its range runs past real skin to pure white and pure black, so the skin can be matched to a part of a Design meant to show bare skin.
 _Avoid_: Skin color, complexion
 
 **Skin texture**:
-Pores, fine lines, and slight variation in shine and lightness on the Body's skin, over the Skin tone. The customer turns it on or off; its strength is fixed. Decals stay smooth.
+Pores, fine lines, and slight variation in shine and lightness on the Body's skin, over the Skin tone. The user turns it on or off; its strength is fixed. Decals stay smooth.
 _Avoid_: Skin detail, grain
 
 **Body part**:
-One region of the Body from a fixed list, which the customer picks to frame the camera on it. It does not limit where a Decal can go.
+One region of the Body from a fixed list, which the user picks to frame the camera on it. It does not limit where a Decal can go.
 _Avoid_: Zone, area, placement
 
 **Decal**:
@@ -49,7 +61,7 @@ One placed instance of a Design on the Body, with its own position, scale and ro
 _Avoid_: Sticker, projection, overlay
 
 **Selected Decal**:
-The one Decal, if any, that the customer last picked or handled. Changes made away from the Decal itself, such as deleting it, act on it.
+The one Decal, if any, that the user last picked or handled. Changes made away from the Decal itself, such as deleting it, act on it.
 _Avoid_: Active design, current decal, focused decal
 
 **Ink**:
@@ -57,7 +69,7 @@ The coloured part of a Design, the part that would be tattooed. A Design's ink i
 _Avoid_: Lines, fill, foreground
 
 **Ink colour**:
-The colour a Decal's Ink is shown in, picked by the customer. A black Ink takes it in full and its lighter shading in proportion; a Decal with none shows its Design's own colours.
+The colour a Decal's Ink is shown in, picked by the user. A black Ink takes it in full and its lighter shading in proportion; a Decal with none shows its Design's own colours.
 _Avoid_: Tint, hue, recolour
 
 **Opacity**:
@@ -69,11 +81,11 @@ Turning a Decal over along one of its own axes, left to right or top to bottom. 
 _Avoid_: Mirror, reflect
 
 **Transform grip**:
-The handle at a corner of the Selected Decal that the customer drags to scale and rotate it in one move.
+The handle at a corner of the Selected Decal that the user drags to scale and rotate it in one move.
 _Avoid_: Scale handle, rotation grip, resize handle
 
 **Gesture lock**:
-A switch that decides what the customer's gestures move. On, every gesture moves the Selected Decal, wherever it starts; off, a gesture moves the Decal it starts on, or else the view of the Body.
+A switch that decides what the user's gestures move. On, every gesture moves the Selected Decal, wherever it starts; off, a gesture moves the Decal it starts on, or else the view of the Body.
 _Avoid_: Camera lock, gesture mode
 
 **Wrap**:
@@ -93,9 +105,5 @@ Saving the current view of the Body and its Decals as an image.
 _Avoid_: Export, screenshot, download
 
 **Accent**:
-The one colour, picked by the customer from a fixed set, that the interface adds to black and white.
+The one colour, picked by the user from a fixed set, that the interface adds to black and white.
 _Avoid_: Theme, brand colour
-
-**2D mashup**:
-The flat image a site shows for an existing design, with the design laid over a picture of a body. The Try-on does not replace it or feed it.
-_Avoid_: Mockup, preview

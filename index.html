@@ -2,25 +2,49 @@
 <html lang="en" class="overscroll-none">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>Tattoo try-on</title>
-    <meta name="description" content="A tattoo try-on demo" />
+    <title>Tattoo try-on: preview tattoo designs on a 3D body</title>
+    <meta name="description" content="Place tattoo designs on a 3D body, adjust size, colour and placement, and save the result. Free, runs in the browser, nothing to install." />
+    <link rel="canonical" href="https://ttt.saltrice.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://tt-try-on-demo.saltrice.dev" />
-    <meta property="og:title" content="Tattoo try-on" />
-    <meta property="og:description" content="A tattoo try-on demo" />
-    <meta property="og:image" content="https://tt-try-on-demo.saltrice.dev/og.png" />
-    <meta property="og:image:width" content="2400" />
-    <meta property="og:image:height" content="1200" />
-    <meta property="og:image:alt" content="Tattoo designs placed on the hand and forearm of a 3D body" />
+    <meta property="og:url" content="https://ttt.saltrice.dev/" />
+    <meta property="og:title" content="Tattoo try-on: preview tattoo designs on a 3D body" />
+    <meta property="og:description" content="Place tattoo designs on a 3D body, adjust size, colour and placement, and save the result. Free, runs in the browser, nothing to install." />
+    <meta property="og:image" content="https://ttt.saltrice.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tattoo designs placed on the chest, shoulder and hand of a 3D body" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:description" content="A tattoo try-on demo" />
+    <meta name="twitter:title" content="Tattoo try-on: preview tattoo designs on a 3D body" />
+    <meta name="twitter:description" content="Place tattoo designs on a 3D body, adjust size, colour and placement, and save the result. Free, runs in the browser, nothing to install." />
+    <meta name="twitter:image" content="https://ttt.saltrice.dev/og-image.png" />
+    <meta name="twitter:image:alt" content="Tattoo designs placed on the chest, shoulder and hand of a 3D body" />
   </head>
   <body class="base">
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        A static shell, so the grain paints before the JavaScript runs; React replaces it on mount.
+        Its classes repeat those of App's main, its spine and DesignStrip, so the switch does not move a line; change them together.
+      -->
+      <div
+        aria-hidden="true"
+        class="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
+      >
+        <div class="grain border-r-line border-black max-wide:hidden"></div>
+        <div class="min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
+          <div class="size-full border-black bg-black wide:border-line"></div>
+        </div>
+        <div class="relative isolate flex min-h-0 min-w-0 flex-col border-t-line border-black wide:border-t-0 wide:border-l-line">
+          <div class="grain absolute inset-0 -z-10"></div>
+          <div class="flex p-edge max-wide:py-[calc(2*var(--inset))] max-wide:[--tile:72px]">
+            <div class="size-(--tile)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
