@@ -221,7 +221,7 @@ export function createTryOn(canvas: HTMLCanvasElement, { bodySet, bodyType, skin
       return body
     }
     const bodyLoading = loadBodyType(core.getSnapshot().bodyType)
-    const created = await createView(canvas, { background, onSelectionBox, input: core })
+    const created = await createView(canvas, { background, onSelectionBox, onDeviceLost: () => core.fail('error'), input: core })
     if (disposed) return created.dispose()
     view = created
     const loaded = await bodyLoading

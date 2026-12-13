@@ -1,9 +1,11 @@
+import { Toolbar } from '@base-ui/react/toolbar'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Box } from '../try-on'
 import { createDesigns } from '../designs'
 import { bodySet, paperDoll } from '../body-set'
 import { skyboxes } from '../skyboxes'
 import { SourceLink } from './SourceLink'
+import { Strip } from './Strip'
 import { BackgroundPanel } from './BackgroundPanel'
 import { BodyPanel } from './BodyPanel'
 import { color } from './color'
@@ -154,7 +156,7 @@ export function App() {
               </p>
             )}
           </div>
-          <div role="toolbar" aria-label="page" className={`sl-strip absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
+          <Strip label="page" className={`absolute top-[env(safe-area-inset-top)] left-0 ${REACH.down}`}>
             <AccentSelect
               accent={accent}
               onAccent={(next) => {
@@ -162,12 +164,12 @@ export function App() {
                 syncAddress({ accent: next })
               }}
             />
-            <button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
+            <Toolbar.Button className="sl-button" disabled={!ready} onClick={() => tryOn && setPrint(tryOn.print())}>
               <span className="sl-label">print</span>
-            </button>
+            </Toolbar.Button>
             <SourceLink />
-          </div>
-          <div role="toolbar" aria-label="scene" className={`sl-strip absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
+          </Strip>
+          <Strip label="scene" className={`absolute top-[env(safe-area-inset-top)] right-0 ${REACH.down}`}>
             <ToolPopover
               label={
                 <>
@@ -191,8 +193,8 @@ export function App() {
                 }}
               />
             </ToolPopover>
-          </div>
-          <div role="toolbar" aria-label="body" className={`sl-strip absolute bottom-0 left-0 ${REACH.up}`}>
+          </Strip>
+          <Strip label="body" className={`absolute bottom-0 left-0 ${REACH.up}`}>
             <ToolPopover
               label={
                 <>
@@ -234,16 +236,11 @@ export function App() {
               onBodyPart={({ id, side }) => tryOn?.setBodyPart(id, side)}
               disabled={!ready}
             />
-          </div>
+          </Strip>
           {selected && (
             <>
               {/* Up from the ink Strip, whose top line is this one's bottom line, and over it, as its hit area reaches up. */}
-              <div
-                role="toolbar"
-                aria-label="selected design"
-                aria-orientation="vertical"
-                className={`sl-strip absolute right-0 bottom-[calc(var(--band)+var(--line))] z-1 ${REACH.left}`}
-              >
+              <Strip label="selected design" vertical className={`absolute right-0 bottom-[calc(var(--band)+var(--line))] z-1 ${REACH.left}`}>
                 <DecalTools
                   flip={selected.flip}
                   onFlip={(axis) => tryOn?.flipDecal(selected.id, axis)}
@@ -251,8 +248,8 @@ export function App() {
                   onGestureLock={(on) => tryOn?.setGestureLock(on)}
                 />
                 <OpacityPopover opacity={selected.opacity} onOpacity={(opacity) => tryOn?.setDecalOpacity(selected.id, opacity)} />
-              </div>
-              <div role="toolbar" aria-label="ink" className={`sl-strip absolute right-0 bottom-0 ${REACH.up}`}>
+              </Strip>
+              <Strip label="ink" className={`absolute right-0 bottom-0 ${REACH.up}`}>
                 <InkPopover
                   color={selected.inkColor === null ? OWN_INK[designs.ink(selected.designId) ?? 'black'] : inks[selected.id]}
                   picked={selected.inkColor !== null}
@@ -262,7 +259,7 @@ export function App() {
                   }}
                   onReset={() => tryOn?.setInkColor(selected.id, null)}
                 />
-              </div>
+              </Strip>
             </>
           )}
         </div>

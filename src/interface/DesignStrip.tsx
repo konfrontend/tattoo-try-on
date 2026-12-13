@@ -1,5 +1,5 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent, RefObject } from 'react'
 import { MAX_EDGE, MAX_MEGABYTES, MAX_USER_SET } from '../designs'
 import type { AddResult, DesignsSnapshot, Refusal } from '../designs'
@@ -134,15 +134,12 @@ export function DesignStrip({
     setOpen('yours')
     void add([...(event.dataTransfer?.files ?? [])])
   }
-  const dropLatest = useRef(drop)
-  useEffect(() => {
-    dropLatest.current = drop
-  })
+  const dropOnTarget = useEffectEvent(drop)
 
   useEffect(() => {
     const target = dropOn?.current
     if (!target) return
-    const onDrop = (event: DragEvent) => dropLatest.current(event)
+    const onDrop = (event: DragEvent) => dropOnTarget(event)
     target.addEventListener('dragover', overWithFiles)
     target.addEventListener('drop', onDrop)
     return () => {

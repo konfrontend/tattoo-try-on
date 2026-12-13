@@ -1,3 +1,4 @@
+import { Toolbar } from '@base-ui/react/toolbar'
 import type { Flip } from '../try-on'
 
 // U+FE0E keeps iOS from drawing the glyphs as emoji.
@@ -10,9 +11,9 @@ const GESTURE_LOCK = '✥︎'
 
 function Toggle({ name, glyph, on, onChange }: { name: string; glyph: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <button aria-label={name} title={name} aria-pressed={on} className="sl-button sl-glyph" onClick={() => onChange(!on)}>
+    <Toolbar.Button aria-label={name} title={name} aria-pressed={on} className="sl-button sl-glyph" onClick={() => onChange(!on)}>
       <span className="sl-label">{glyph}</span>
-    </button>
+    </Toolbar.Button>
   )
 }
 
