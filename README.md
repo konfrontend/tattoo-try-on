@@ -1,6 +1,6 @@
 # Tattoo try-on
 
-[![Version](https://img.shields.io/github/v/release/konfrontend/tattoo-try-on?label=version)](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/release/konfrontend/tattoo-try-on?include_prereleases&label=version)](CHANGELOG.md)
 [![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Live site](https://img.shields.io/badge/live-ttt.saltrice.dev-black)](https://ttt.saltrice.dev)
 
