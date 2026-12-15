@@ -3,6 +3,16 @@
 Newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.0.0-beta.2
+
+### Changed
+
+- New icon: a tattooed hand.
+
+### Fixed
+
+- Safari's toolbar no longer keeps the colour of an earlier Accent.
+
 ## 1.0.0-beta.1
 
 ### Added
