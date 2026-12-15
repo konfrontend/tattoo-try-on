@@ -120,14 +120,15 @@ export function App() {
 
   return (
     <>
+      {/* Not `fixed`: Safari tints its toolbar with the first colour it samples from a viewport-sized fixed element, and keeps it when the Accent changes. */}
       {/* The static shell in index.html repeats the classes of this main, its spine and DesignStrip's outer boxes; change them together. */}
       <main
         hidden={unsupported}
-        className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
+        className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] wide:grid-cols-[var(--spacing-spine)_minmax(0,1fr)_var(--spacing-column)] wide:grid-rows-[minmax(0,1fr)]"
       >
         {wide && <div className="grain border-r-line border-black" />}
         {/* The canvas is full-bleed until wide, then framed by the Strips' thickness. */}
-        <div className="relative min-h-0 min-w-0 wide:p-(--swatch) wide:pointer-coarse:p-target">
+        <div className="relative min-h-0 min-w-0 wide:bg-accent wide:p-(--swatch) wide:pointer-coarse:p-target">
           <div ref={canvasFrame} className="relative size-full overflow-hidden border-black bg-black wide:border-line">
             <DecalMenu boxRef={selectionBox} onDelete={deleteSelected}>
               <canvas ref={ref} className="block size-full" />
@@ -281,7 +282,7 @@ export function App() {
         {print && <PrintSheet print={print} onClose={() => setPrint(null)} />}
       </main>
       {unsupported && (
-        <div role="alert" className="fixed inset-inset grid place-items-center border-line border-black p-edge text-center">
+        <div role="alert" className="fixed inset-inset grid place-items-center border-line border-black bg-accent p-edge text-center">
           <p>
             this browser can't show the 3D view.
             <br />

@@ -79,6 +79,11 @@
   }
 }
 
+/* Safari tints its own interface with the page's background, so the page stays black for every Accent. Outside a layer, so it beats Sleeve. */
+html {
+  background: var(--black);
+}
+
 /* Focus lands on the range input inside Base UI's thumb, not on the thumb. */
 .sl-slider-thumb:has(:focus-visible) .sl-slider-face {
   outline: var(--line) solid var(--black);
